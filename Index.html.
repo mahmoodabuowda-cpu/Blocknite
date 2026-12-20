@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BLOCKNITE 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#8bd7ff;font-family:system-ui,Arial;color:white}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;z-index:3;background:#101827c9;padding:10px 14px;border:1px solid #ffffff55;border-radius:12px;font-weight:700;text-shadow:0 2px 3px #000}
+#help{position:fixed;top:12px;right:12px;z-index:3;background:#101827c9;padding:10px 12px;border-radius:12px;font-size:12px;max-width:210px}
+#msg{position:fixed;top:23%;left:50%;transform:translateX(-50%);z-index:4;font-size:clamp(22px,5vw,42px);font-weight:900;text-shadow:0 3px 8px #000;text-align:center;pointer-events:none}
+#start{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#10243bd9;text-align:center;padding:22px}
+.panel{max-width:480px;background:#172b42;border:2px solid #ffffff44;border-radius:20px;padding:24px;box-shadow:0 15px 50px #0008}
+button{border:0;border-radius:12px;padding:13px 18px;font-weight:900;background:#f5d547;color:#182238;font-size:16px}
+#mobile{position:fixed;inset:auto 0 14px;z-index:4;display:none;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:4px;pointer-events:auto}
+.act{display:flex;gap:8px;align-items:end;pointer-events:auto}
+#mobile button{width:48px;height:48px;padding:0;background:#15263dcc;color:white;border:1px solid #ffffff88;touch-action:none}
+#mobile .wide{width:58px;height:58px;border-radius:50%;background:#e9c93b;color:#142034}
+@media(pointer:coarse),(max-width:700px){#mobile{display:flex}#help{max-width:145px;font-size:10px}#hud{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">💎 BLOCKNITE 3D<br><span id="stats">Tags: 0 / 7 · Blocks: 12</span></div>
+<div id="help">PC: WASD move · Mouse look · Click tag · E build · Q mine · Space jump<br>Mobile: use buttons below</div>
+<div id="msg"></div>
+<div id="mobile">
+ <div class="pad">
+  <span></span><button data-key="w">▲</button><span></span>
+  <button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
+ </div>
+ <div class="act"><button class="wide" id="tag">TAG</button><button id="build">BUILD</button><button id="mine">MINE</button></div>
+</div>
+<div id="start"><div class="panel"><div style="font-size:42px">🧱 BLOCKNITE 3D</div><h2>Build. Explore. Tag. Survive.</h2><p>A colorful voxel island where you mine blocks, build cover and tag 7 bots to win.</p><p style="font-size:13px;color:#c5d8eb">Desktop: click to start and enable mouse look.<br>Mobile: use the on-screen controls; drag the right side to look around.</p><button id="go">PLAY NOW</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.getElementById('game'), stats=document.getElementById('stats'), msg=document.getElementById('msg');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd7ff);scene.fog=new THREE.Fog(0x8bd7ff,28,75);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,120);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x66885a,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-12,22,10);sun.castShadow=true;scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:1});
+const grass=mat(0x65b84e), dirt=mat(0x8a5a35), stone=mat(0x929ba5), wood=mat(0x9b642e), leaf=mat(0x238a50), sand=mat(0xe4cf83), water=mat(0x329ed0);
+const cubeGeo=new THREE.BoxGeometry(1,1,1), objects=[], solids=[];
+function cube(x,y,z,m,collide=true){let o=new THREE.Mesh(cubeGeo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);objects.push(o);if(collide)solids.push(o);return o}
+const ground=new THREE.Mesh(new THREE.BoxGeometry(52,1,52),grass);ground.position.y=-.55;ground.receiveShadow=true;scene.add(ground);solids.push(ground);
+for(let i=0;i<100;i++){let x=Math.round((Math.random()-.5)*48),z=Math.round((Math.random()-.5)*48);if(Math.abs(x)<5&&Math.abs(z)<5)continue;
+ if(Math.random()<.55){cube(x,.1,z,dirt);cube(x,.7,z,leaf);cube(x,1.3,z,leaf);cube(x,1.9,z,leaf)}
+ else {cube(x,.15,z,stone);if(Math.random()<.35)cube(x,.7,z,stone)}
+}
+for(let x=-24;x<=24;x+=1){cube(x,-.1,-26,water,false);cube(x,-.1,26,water,false)}
+// player
+const player={x:0,y:1,z:0,v:0,blocks:12,tags:0};const body=new THREE.Group();scene.add(body);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.4),mat(0x2674e8));torso.position.y=1.25;body.add(torso);
+const head=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),mat(0xffc58d));head.position.y=1.9;body.add(head);
+const legs=new THREE.Mesh(new THREE.BoxGeometry(.52,.55,.36),mat(0x27364b));legs.position.y=.55;body.add(legs);
+const bots=[];for(let i=0;i<7;i++){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.BoxGeometry(.65,.85,.42),mat([0xe44e48,0xa34bd5,0xf0a52d,0x28a9a0][i%4]));b.position.y=1.25;g.add(b);let h=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.48),mat(0xffc58d));h.position.y=1.92;g.add(h);g.position.set((Math.random()-.5)*30,0,(Math.random()-.5)*30);scene.add(g);bots.push({g,alive:true,phase:Math.random()*6})}
+let yaw=0,pitch=-.12,keys={},started=false,locked=false,won=false;const ray=new THREE.Raycaster();
+function updateStats(){stats.textContent=`Tags: ${player.tags} / 7 · Blocks: ${player.blocks}`}
+function build(){if(player.blocks<=0)return;let x=Math.round(player.x-Math.sin(yaw)*2),z=Math.round(player.z-Math.cos(yaw)*2);cube(x,.5,z,wood);player.blocks--;updateStats()}
+function mine(){let target=objects.find(o=>o.position.distanceTo(body.position)<3);if(target){scene.remove(target);let i=solids.indexOf(target);if(i>=0)solids.splice(i,1);i=objects.indexOf(target);if(i>=0)objects.splice(i,1);player.blocks++;updateStats()}}
+function tag(){if(won)return;ray.setFromCamera(new THREE.Vector2(0,0),camera);let hits=ray.intersectObjects(bots.filter(b=>b.alive).flatMap(b=>b.g.children),false);if(hits.length&&hits[0].distance<18){let bot=bots.find(b=>b.alive&&b.g.children.includes(hits[0].object));if(bot){bot.alive=false;scene.remove(bot.g);player.tags++;updateStats();msg.textContent=player.tags===7?'🏆 VICTORY ROYALE!':'✨ NICE TAG!';setTimeout(()=>msg.textContent='',1100);if(player.tags===7){won=true;msg.textContent='🏆 VICTORY ROYALE!'}}}else{msg.textContent='Aim at a bot!';setTimeout(()=>msg.textContent='',700)}}
+function start(){started=true;document.getElementById('start').style.display='none';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()}
+document.getElementById('go').onclick=start;document.getElementById('tag').onclick=tag;document.getElementById('build').onclick=build;document.getElementById('mine').onclick=mine;
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')build();if(e.key.toLowerCase()==='q')mine();if(e.code==='Space'&&Math.abs(player.y-1)<.1)player.v=7});
+document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.002;pitch=Math.max(-.8,Math.min(.5,pitch-e.movementY*.002))}});
+renderer.domElement.addEventListener('click',()=>{if(started&&locked)tag()});
+let touchX=null,touchY=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY}},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length&&touchX!==null){let t=e.touches[0],dx=t.clientX-touchX,dy=t.clientY-touchY;yaw-=dx*.006;pitch=Math.max(-.8,Math.min(.5,pitch-dy*.006));touchX=t.clientX;touchY=t.clientY}},{passive:true});
+renderer.domElement.addEventListener('touchend',()=>{touchX=touchY=null});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+function move(dt){let f=(keys.w?1:0)-(keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0);let dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*7*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*7*dt;player.x=Math.max(-24,Math.min(24,player.x+dx));player.z=Math.max(-24,Math.min(24,player.z+dz));player.v-=18*dt;player.y=Math.max(1,player.y+player.v*dt);if(player.y===1)player.v=0;body.position.set(player.x,player.y-1,player.z);body.rotation.y=yaw}
+let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min(.04,(now-last)/1000);last=now;if(started){move(dt);bots.forEach(b=>{if(!b.alive)return;b.phase+=dt;b.g.position.x+=Math.sin(b.phase)*dt*.7;b.g.position.z+=Math.cos(b.phase*.7)*dt*.7});let eye=new THREE.Vector3(player.x,player.y+1.25,player.z);let dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));camera.position.copy(eye).addScaledVector(dir,-3.5);camera.position.y+=1.0;camera.lookAt(eye.clone().addScaledVector(dir,10))}renderer.render(scene,camera)}
+requestAnimationFrame(loop);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+updateStats();
+</script></body></html>

@@ -6,620 +6,151 @@
 <title>Blocknite 1.2</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif;touch-action:none}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif;touch-action:none;color:white}
 canvas{display:block}
-button,select,input{font:inherit}
-button{border:0;border-radius:10px;padding:10px 14px;background:#263c59;color:white;font-weight:bold}
-button:active{transform:scale(.96)}
-#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:1px 2px 3px #000}
-#top{position:absolute;top:10px;left:50%;transform:translateX(-50%);text-align:center;font-weight:bold;background:#14243acc;padding:8px 18px;border-radius:12px;min-width:170px}
-#healthBox{position:absolute;left:12px;top:12px;width:155px}
-#healthText{font-size:13px;margin-bottom:4px}
-#healthOuter{height:13px;background:#222;border:2px solid white;border-radius:10px;overflow:hidden}
-#health{height:100%;width:100%;background:#36dc66}
-#message{position:absolute;top:75px;left:50%;transform:translateX(-50%);font-weight:bold;font-size:20px;text-align:center}
-#bottomInfo{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#14243acc;padding:7px 12px;border-radius:9px;font-size:13px}
-#settingsButton{position:absolute;right:12px;top:12px;pointer-events:auto}
-#controls{position:fixed;inset:0;pointer-events:none}
-#joystick{position:absolute;left:22px;bottom:25px;width:132px;height:132px;border:3px solid #ffffff99;border-radius:50%;background:#17253666;pointer-events:auto;touch-action:none}
-#stick{position:absolute;width:50px;height:50px;left:38px;top:38px;border-radius:50%;background:#ffffffbb;border:2px solid white;pointer-events:none}
-#lookArea{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto;touch-action:none}
-#actions{position:absolute;right:15px;bottom:22px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
-.action{width:66px;height:58px;border-radius:16px;background:#172536bb;border:2px solid #ffffff99;font-size:12px}
-#weaponRow{position:absolute;right:95px;bottom:24px;display:flex;gap:7px;pointer-events:auto}
-.weapon{width:58px;height:48px;padding:4px;font-size:11px;background:#172536bb;border:2px solid #ffffff88}
-#menu,#settings{position:fixed;inset:0;background:#081321dd;display:flex;align-items:center;justify-content:center;z-index:50;color:white;padding:15px}
-.panel{width:min(430px,95vw);max-height:90vh;overflow:auto;background:#1b2d46;border:2px solid #6c8bb5;border-radius:18px;padding:20px;text-align:center}
-.panel h1{margin:5px 0 12px}
-.panel p{color:#d8e4f5}
-.panel label{display:block;text-align:left;margin:12px 0 5px}
-.panel select,.panel input{width:100%;padding:10px;border-radius:8px;border:0}
-.panel button{margin:7px}
+#menu,#settings{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0009;z-index:5}
+.panel{background:#17243a;border:2px solid #6dbbff;border-radius:16px;padding:22px;width:min(90%,360px);text-align:center}
+h1{margin:0 0 8px;color:#8ed2ff}
+button,select,input{font-size:16px;border:0;border-radius:9px;padding:12px;margin:5px}
+button{background:#2489e8;color:white;font-weight:bold}
+button:active{background:#12569a}
 #settings{display:none}
-#settings .panel{text-align:left}
-#settings h2{text-align:center}
-#settings button{display:block;margin:15px auto 0}
-#crosshair{position:fixed;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);pointer-events:none}
-#crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 2px black}
-#crosshair:before{width:2px;height:14px;left:6px}
-#crosshair:after{height:2px;width:14px;top:6px}
-@media(min-width:800px){
- #actions{right:25px;bottom:25px;flex-direction:row}
-}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:none;z-index:2;pointer-events:none;text-shadow:1px 1px 3px #000}
+#health{font-weight:bold;color:#8cff9b}
+#controls{display:none;position:fixed;inset:0;z-index:3;pointer-events:none}
+#joy{position:absolute;left:20px;bottom:25px;width:125px;height:125px;border:3px solid #ffffff88;border-radius:50%;background:#ffffff22;pointer-events:auto}
+#knob{position:absolute;left:37px;top:37px;width:45px;height:45px;border-radius:50%;background:#fff9}
+#fire{position:absolute;right:25px;bottom:35px;width:85px;height:85px;border-radius:50%;pointer-events:auto}
+#jump{position:absolute;right:35px;bottom:135px;pointer-events:auto}
+#look{position:absolute;right:0;top:0;width:65%;height:75%;pointer-events:auto}
+#status{font-size:12px;color:#ffd98a;min-height:16px}
 </style>
 </head>
 <body>
 
-<div id="hud">
- <div id="healthBox">
-  <div id="healthText">HEALTH: <span id="healthNumber">100</span></div>
-  <div id="healthOuter"><div id="health"></div></div>
- </div>
- <div id="top">RED 0 — 0 BLUE<br><small id="teamCount">1v1</small></div>
- <div id="message">BLOCKNITE</div>
- <div id="bottomInfo">Energy Blaster selected</div>
- <button id="settingsButton">⚙ Settings</button>
-</div>
-
-<div id="controls">
- <div id="lookArea"></div>
- <div id="joystick"><div id="stick"></div></div>
- <div id="weaponRow">
-  <button class="weapon" id="blasterButton">BLASTER</button>
-  <button class="weapon" id="swordButton">SWORD</button>
- </div>
- <div id="actions">
-  <button class="action" id="jumpButton">JUMP</button>
-  <button class="action" id="fireButton">FIRE</button>
- </div>
-</div>
-<div id="crosshair"></div>
-
 <div id="menu">
  <div class="panel">
-  <h1>BLOCKNITE 1.2</h1>
-  <p>Choose your teams and start the battle!</p>
-  <label>Players on each team</label>
-  <select id="teamSize">
-   <option value="1">1 vs 1</option>
-   <option value="2">2 vs 2</option>
-   <option value="3">3 vs 3</option>
-   <option value="4">4 vs 4</option>
-   <option value="5">5 vs 5</option>
-   <option value="6">6 vs 6</option>
-   <option value="7">7 vs 7</option>
-   <option value="8">8 vs 8</option>
-   <option value="9">9 vs 9</option>
-   <option value="10">10 vs 10</option>
-  </select>
-  <label>Choose your team</label>
-  <select id="teamChoice">
-   <option value="red">RED TEAM</option>
-   <option value="blue">BLUE TEAM</option>
-  </select>
-  <button id="startButton">START BATTLE</button>
+  <h1>BLOCKNITE</h1>
+  <p>Version 1.2</p>
+  <p>Choose team size</p>
+  <select id="teams">
+   <option value="1">1v1</option><option value="2">2v2</option>
+   <option value="3">3v3</option><option value="4">4v4</option>
+   <option value="5">5v5</option><option value="6">6v6</option>
+   <option value="7">7v7</option><option value="8">8v8</option>
+   <option value="9">9v9</option><option value="10">10v10</option>
+  </select><br>
+  <button id="start">START BATTLE</button>
   <button id="openSettings">SETTINGS</button>
-  <p style="font-size:12px">Left joystick to move. Drag the right side to look.</p>
+  <div id="status"></div>
  </div>
 </div>
 
 <div id="settings">
  <div class="panel">
-  <h2>SETTINGS</h2>
-  <label>Camera sensitivity: <span id="sensValue">0.004</span></label>
-  <input id="sensitivity" type="range" min="0.001" max="0.012" step="0.001" value="0.004">
-  <label>Movement speed: <span id="speedValue">6</span></label>
-  <input id="speed" type="range" min="2" max="12" step="1" value="6">
-  <label>Bot difficulty</label>
-  <select id="difficulty">
-   <option value="0.7">Easy</option>
-   <option value="1">Normal</option>
-   <option value="1.4">Hard</option>
-  </select>
-  <button id="closeSettings">SAVE & CLOSE</button>
+  <h1>SETTINGS</h1>
+  <p>Look sensitivity</p>
+  <input id="sens" type="range" min="1" max="10" value="5">
+  <p id="sensText">5</p>
+  <button id="closeSettings">BACK</button>
  </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<div id="hud">
+ <div id="health">Health: 100</div>
+ <div id="score">Blue 0 - 0 Red</div>
+ <button id="pause" style="pointer-events:auto">MENU</button>
+</div>
+
+<div id="controls">
+ <div id="look"></div>
+ <div id="joy"><div id="knob"></div></div>
+ <button id="fire">FIRE</button>
+ <button id="jump">JUMP</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(() => {
+(function(){
 "use strict";
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
+let scene,camera,renderer,player,ground;
+let bots=[],keys={},running=false;
+let joyX=0,joyY=0,lookX=0,lookY=0;
+let sensitivity=5,health=100,blueScore=0,redScore=0;
+let lastTime=0,fireDelay=0,playerY=1;
+const clock=new THREE.Clock();
 
-let scene,camera,renderer,clock;
-let player,bots=[],projectiles=[];
-let running=false,gameOver=false;
-let playerTeam="red",teamSize=1;
-let redScore=0,blueScore=0;
-let health=100,respawnTimer=0;
-let joyX=0,joyY=0,joyPointer=null;
-let cameraYaw=0,cameraPitch=0.25;
-let sensitivity=0.004,moveSpeed=6,difficulty=1;
-let looking=false,lastX=0,lastY=0;
-let selectedWeapon="blaster";
-let jumpVelocity=0,onGround=true;
-let fireCooldown=0,swordCooldown=0;
-const WORLD=48;
+function message(t){$("status").textContent=t}
 
-function material(color){
- return new THREE.MeshStandardMaterial({color,roughness:.85});
-}
-
-function addBox(x,y,z,sx,sy,sz,color,parent=scene){
+function makeBox(x,y,z,w,h,d,color){
  const mesh=new THREE.Mesh(
-  new THREE.BoxGeometry(sx,sy,sz),
-  material(color)
+  new THREE.BoxGeometry(w,h,d),
+  new THREE.MeshStandardMaterial({color})
  );
  mesh.position.set(x,y,z);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- parent.add(mesh);
+ scene.add(mesh);
  return mesh;
 }
 
 function init(){
- scene=new THREE.Scene();
- scene.background=new THREE.Color(0x87ceeb);
- scene.fog=new THREE.Fog(0x87ceeb,60,120);
+ if(!window.THREE){
+  message("3D engine did not load. Check your internet and refresh.");
+  return;
+ }
+ try{
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x87ceeb);
+  scene.fog=new THREE.Fog(0x87ceeb,35,100);
 
- camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,200);
+  camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,200);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  document.body.appendChild(renderer.domElement);
 
- renderer=new THREE.WebGLRenderer({antialias:true});
- renderer.setSize(innerWidth,innerHeight);
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
- renderer.shadowMap.enabled=true;
- document.body.appendChild(renderer.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));
+  const sun=new THREE.DirectionalLight(0xffffff,1.5);
+  sun.position.set(10,20,8);
+  scene.add(sun);
 
- scene.add(new THREE.HemisphereLight(0xffffff,0x647b55,2));
+  ground=makeBox(0,-.5,0,90,1,90,0x4caa55);
+  makeBox(0,.05,0,18,.1,18,0x9bba75);
 
- const sun=new THREE.DirectionalLight(0xffffff,2);
- sun.position.set(-25,45,20);
- sun.castShadow=true;
- sun.shadow.mapSize.set(1024,1024);
- scene.add(sun);
+  for(let i=0;i<28;i++){
+   const x=(Math.random()-.5)*75;
+   const z=(Math.random()-.5)*75;
+   if(Math.abs(x)<12&&Math.abs(z)<12)continue;
+   makeBox(x,1,z,1.5,2,1.5,0x76502d);
+   const top=makeBox(x,3,z,4,3,4,0x23843b);
+  }
 
- // Island
- const ground=new THREE.Mesh(
-  new THREE.CylinderGeometry(WORLD,WORLD,4,48),
-  material(0x55a84b)
- );
- ground.position.y=-2;
- ground.receiveShadow=true;
- scene.add(ground);
-
- const grass=new THREE.Mesh(
-  new THREE.CylinderGeometry(WORLD-1,WORLD-1,.35,48),
-  material(0x65bd52)
- );
- grass.position.y=.1;
- scene.add(grass);
-
- const water=new THREE.Mesh(
-  new THREE.PlaneGeometry(500,500),
-  material(0x258ec4)
- );
- water.rotation.x=-Math.PI/2;
- water.position.y=-4.1;
- scene.add(water);
-
- // Trees
- for(let i=0;i<25;i++){
-  const a=Math.random()*Math.PI*2;
-  const r=12+Math.random()*32;
-  const x=Math.cos(a)*r;
-  const z=Math.sin(a)*r;
-  if(r>WORLD-5)continue;
-
-  addBox(x,1.1,z,.7,2.2,.7,0x79502c);
-
-  const leaves=new THREE.Mesh(
-   new THREE.ConeGeometry(2,4,7),
-   material(0x23833b)
+  player=new THREE.Group();
+  const body=makeBox(0,1,0,.8,1.5,.5,0x267be8);
+  body.position.set(0,1,0);
+  player.add(body);
+  const head=new THREE.Mesh(
+   new THREE.BoxGeometry(.65,.65,.65),
+   new THREE.MeshStandardMaterial({color:0xffd0a0})
   );
-  leaves.position.set(x,4,z);
-  leaves.castShadow=true;
-  scene.add(leaves);
+  head.position.y=2.05;
+  player.add(head);
+  player.position.set(0,0,5);
+  scene.add(player);
+
+  camera.position.set(0,4,11);
+  camera.lookAt(player.position);
+
+  addEventListener("resize",resize);
+  addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+  addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+  message("Ready!");
+  animate();
+ }catch(e){
+  message("Game error: "+e.message);
  }
-
- // Rocks
- for(let i=0;i<20;i++){
-  const a=Math.random()*Math.PI*2;
-  const r=8+Math.random()*35;
-  const rock=new THREE.Mesh(
-   new THREE.DodecahedronGeometry(.7+Math.random(),0),
-   material(0x858b8e)
-  );
-  rock.position.set(Math.cos(a)*r,.5,Math.sin(a)*r);
-  rock.castShadow=true;
-  scene.add(rock);
- }
-
- // Central platform
- addBox(0,.35,0,12,.5,12,0x9c9c9c);
-
- // Simple decorative blocks
- for(let i=0;i<8;i++){
-  const a=i*Math.PI/4;
-  const x=Math.cos(a)*7;
-  const z=Math.sin(a)*7;
-  addBox(x,.7,z,1.5,1.4,1.5,0x8a8a8a);
- }
-
- clock=new THREE.Clock();
- window.addEventListener("resize",resize);
- animate();
-}
-
-function createCharacter(team,isPlayer=false){
- const group=new THREE.Group();
- const color=team==="red"?0xe33c3c:0x3479ee;
-
- const body=addBox(0,1.15,0,.9,1.2,.5,color,group);
- addBox(0,2,0,.75,.65,.65,0xf1c59b,group);
- addBox(-.53,1.15,0,.22,.9,.3,color,group);
- addBox(.53,1.15,0,.22,.9,.3,color,group);
- addBox(-.25,.35,0,.3,.7,.35,0x303747,group);
- addBox(.25,.35,0,.3,.7,.35,0x303747,group);
-
- const eyeMaterial=material(0x202020);
- const eye1=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.05),eyeMaterial);
- eye1.position.set(-.16,2.08,.34);
- group.add(eye1);
- const eye2=eye1.clone();
- eye2.position.x=.16;
- group.add(eye2);
-
- scene.add(group);
-
- return {
-  group,team,isPlayer,
-  health:100,
-  alive:true,
-  attackTimer:Math.random(),
-  wander:Math.random()*6,
-  target:null,
-  body
- };
-}
-
-function clearBattle(){
- bots.forEach(b=>scene.remove(b.group));
- projectiles.forEach(p=>scene.remove(p.mesh));
- bots=[];
- projectiles=[];
- if(player)scene.remove(player.group);
- player=null;
-}
-
-function startGame(){
- clearBattle();
-
- teamSize=Number($("teamSize").value);
- playerTeam=$("teamChoice").value;
- redScore=0;
- blueScore=0;
- health=100;
- respawnTimer=0;
- gameOver=false;
- running=true;
-
- player=createCharacter(playerTeam,true);
- player.group.position.set(
-  playerTeam==="red"?-8:8,0,0
- );
-
- const enemyTeam=playerTeam==="red"?"blue":"red";
-
- // Add bots to both teams, excluding the player.
- for(let i=0;i<teamSize-1;i++){
-  const b=createCharacter(playerTeam);
-  b.group.position.set(
-   (Math.random()-.5)*18,
-   0,
-   (Math.random()-.5)*18
-  );
-  bots.push(b);
- }
-
- for(let i=0;i<teamSize;i++){
-  const b=createCharacter(enemyTeam);
-  b.group.position.set(
-   (Math.random()-.5)*25,
-   0,
-   (Math.random()-.5)*25
-  );
-  bots.push(b);
- }
-
- $("menu").style.display="none";
- $("settings").style.display="none";
- $("message").textContent="BATTLE START!";
- updateHUD();
-}
-
-function updateHUD(){
- $("top").innerHTML=
-  "RED "+redScore+" — "+blueScore+" BLUE<br><small>"+
-  teamSize+"v"+teamSize+"</small>";
- $("healthNumber").textContent=Math.max(0,Math.round(health));
- $("health").style.width=Math.max(0,health)+"%";
- $("health").style.background=health>50?"#36dc66":health>25?"#f4bd36":"#ed4141";
-}
-
-function updatePlayer(dt){
- if(!player||!player.alive)return;
-
- const forward=-joyY;
- const side=joyX;
- const length=Math.hypot(forward,side);
- let moveX=0,moveZ=0;
-
- if(length>.08){
-  const f=forward/Math.max(1,length);
-  const s=side/Math.max(1,length);
-
-  moveX=Math.sin(cameraYaw)*f+Math.cos(cameraYaw)*s;
-  moveZ=-Math.cos(cameraYaw)*f+Math.sin(cameraYaw)*s;
-
-  player.group.position.x+=moveX*moveSpeed*dt;
-  player.group.position.z+=moveZ*moveSpeed*dt;
-  player.group.rotation.y=Math.atan2(moveX,moveZ);
- }
-
- // Gravity and jumping
- jumpVelocity-=18*dt;
- player.group.position.y+=jumpVelocity*dt;
-
- if(player.group.position.y<=0){
-  player.group.position.y=0;
-  jumpVelocity=0;
-  onGround=true;
- }
-
- player.group.position.x=THREE.MathUtils.clamp(
-  player.group.position.x,-WORLD+3,WORLD-3
- );
- player.group.position.z=THREE.MathUtils.clamp(
-  player.group.position.z,-WORLD+3,WORLD-3
- );
-}
-
-function updateCamera(){
- if(!player)return;
-
- const target=player.group.position;
- const distance=8;
- const horizontal=Math.cos(cameraPitch)*distance;
- const vertical=Math.sin(cameraPitch)*distance+2.4;
-
- camera.position.set(
-  target.x+Math.sin(cameraYaw)*horizontal,
-  target.y+vertical,
-  target.z+Math.cos(cameraYaw)*horizontal
- );
-
- camera.lookAt(target.x,target.y+1.4,target.z);
-}
-
-function createProjectile(owner,team,origin,direction){
- const color=team==="red"?0xff5656:0x5daaff;
-
- const mesh=new THREE.Mesh(
-  new THREE.SphereGeometry(.2,10,10),
-  new THREE.MeshBasicMaterial({color})
- );
-
- mesh.position.copy(origin);
- scene.add(mesh);
-
- projectiles.push({
-  mesh,owner,team,
-  velocity:direction.clone().multiplyScalar(23),
-  life:2.5,
-  damage:22
- });
-}
-
-function fireWeapon(){
- if(!running||!player||!player.alive)return;
-
- if(selectedWeapon==="blaster"){
-  if(fireCooldown>0)return;
-  fireCooldown=.35;
-
-  const origin=player.group.position.clone();
-  origin.y+=1.6;
-
-  const direction=new THREE.Vector3();
-  camera.getWorldDirection(direction);
-
-  createProjectile(player,playerTeam,origin,direction);
-  $("bottomInfo").textContent="Energy Blaster fired!";
- }else{
-  if(swordCooldown>0)return;
-  swordCooldown=.65;
-
-  let hit=false;
-  bots.forEach(bot=>{
-   if(!bot.alive||bot.team===playerTeam)return;
-
-   const distance=bot.group.position.distanceTo(player.group.position);
-   if(distance<3){
-    damageCharacter(bot,35);
-    hit=true;
-   }
-  });
-
-  $("bottomInfo").textContent=hit?"Sword hit!":"Sword swing!";
- }
-}
-
-function damageCharacter(target,amount){
- if(!target.alive)return;
-
- target.health-=amount;
-
- if(target.isPlayer){
-  health=target.health;
-  updateHUD();
-
-  if(health<=0){
-   player.alive=false;
-   respawnTimer=3;
-   $("message").textContent="YOU WERE ELIMINATED";
-  }
- }else if(target.health<=0){
-  target.alive=false;
-  scene.remove(target.group);
-
-  if(target.team==="red")blueScore++;
-  else redScore++;
-
-  updateHUD();
-  checkWinner();
- }
-}
-
-function checkWinner(){
- if(redScore>=10||blueScore>=10){
-  gameOver=true;
-  running=false;
-  $("message").textContent=redScore>blueScore?"RED TEAM WINS!":"BLUE TEAM WINS!";
-  $("menu").style.display="flex";
-  $("startButton").textContent="PLAY AGAIN";
- }
-}
-
-function respawnPlayer(){
- player.group.position.set(
-  playerTeam==="red"?-8:8,0,0
- );
- player.group.rotation.set(0,0,0);
- player.health=100;
- player.alive=true;
- health=100;
- respawnTimer=0;
- $("message").textContent="YOU RESPAWNED!";
- updateHUD();
-}
-
-function updateBots(dt){
- if(!player)return;
-
- bots.forEach(bot=>{
-  if(!bot.alive)return;
-
-  bot.attackTimer-=dt;
-  bot.wander+=dt;
-
-  let target=null;
-  let nearest=Infinity;
-
-  const possibleTargets=[];
-
-  if(player.alive&&player.team!==bot.team){
-   possibleTargets.push(player);
-  }
-
-  bots.forEach(other=>{
-   if(other!==bot&&other.alive&&other.team!==bot.team){
-    possibleTargets.push(other);
-   }
-  });
-
-  possibleTargets.forEach(other=>{
-   const d=bot.group.position.distanceTo(other.group.position);
-   if(d<nearest){
-    nearest=d;
-    target=other;
-   }
-  });
-
-  if(target){
-   const direction=new THREE.Vector3()
-    .subVectors(target.group.position,bot.group.position);
-   direction.y=0;
-
-   if(direction.length()>3){
-    direction.normalize();
-    bot.group.position.addScaledVector(
-     direction,2.2*difficulty*dt
-    );
-    bot.group.rotation.y=Math.atan2(direction.x,direction.z);
-   }else if(bot.attackTimer<=0){
-    bot.attackTimer=1.2/difficulty;
-    damageCharacter(target,8*difficulty);
-   }
-  }else{
-   bot.group.position.x+=Math.sin(bot.wander)*dt;
-   bot.group.position.z+=Math.cos(bot.wander)*dt;
-  }
-
-  bot.group.position.x=THREE.MathUtils.clamp(
-   bot.group.position.x,-WORLD+3,WORLD-3
-  );
-  bot.group.position.z=THREE.MathUtils.clamp(
-   bot.group.position.z,-WORLD+3,WORLD-3
-  );
- });
-}
-
-function updateProjectiles(dt){
- for(let i=projectiles.length-1;i>=0;i--){
-  const p=projectiles[i];
-  p.life-=dt;
-  p.mesh.position.addScaledVector(p.velocity,dt);
-
-  let remove=p.life<=0;
-
-  if(!remove){
-   bots.forEach(bot=>{
-    if(!bot.alive||bot.team===p.team)return;
-
-    if(bot.group.position.distanceTo(p.mesh.position)<1.1){
-     damageCharacter(bot,p.damage);
-     remove=true;
-    }
-   });
-  }
-
-  if(!remove&&player&&player.alive&&player.team!==p.team){
-   if(player.group.position.distanceTo(p.mesh.position)<1.1){
-    damageCharacter(player,p.damage);
-    remove=true;
-   }
-  }
-
-  if(remove){
-   scene.remove(p.mesh);
-   projectiles.splice(i,1);
-  }
- }
-}
-
-function animate(){
- requestAnimationFrame(animate);
-
- const dt=Math.min(clock.getDelta(),.04);
-
- if(running){
-  fireCooldown=Math.max(0,fireCooldown-dt);
-  swordCooldown=Math.max(0,swordCooldown-dt);
-
-  updatePlayer(dt);
-  updateBots(dt);
-  updateProjectiles(dt);
-
-  if(respawnTimer>0){
-   respawnTimer-=dt;
-   if(respawnTimer<=0)respawnPlayer();
-  }
-
-  updateCamera();
- }
-
- renderer.render(scene,camera);
 }
 
 function resize(){
@@ -629,216 +160,181 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight);
 }
 
-// Joystick controls
-const joystick=$("joystick");
-const stick=$("stick");
-
-function updateJoystick(e){
- const rect=joystick.getBoundingClientRect();
- let x=e.clientX-(rect.left+rect.width/2);
- let y=e.clientY-(rect.top+rect.height/2);
-
- const max=40;
- const length=Math.hypot(x,y);
-
- if(length>max){
-  x=x/length*max;
-  y=y/length*max;
+function spawnBots(){
+ bots.forEach(b=>scene.remove(b));
+ bots=[];
+ const count=Number($("teams").value);
+ for(let i=0;i<count*2;i++){
+  const team=i<count?0:1;
+  const bot=new THREE.Group();
+  const color=team===0?0x2789ff:0xe64a4a;
+  const torso=new THREE.Mesh(
+   new THREE.BoxGeometry(.8,1.5,.6),
+   new THREE.MeshStandardMaterial({color})
+  );
+  torso.position.y=1;
+  bot.add(torso);
+  const head=new THREE.Mesh(
+   new THREE.BoxGeometry(.6,.6,.6),
+   new THREE.MeshStandardMaterial({color:0xffd0a0})
+  );
+  head.position.y=2;
+  bot.add(head);
+  bot.position.set((Math.random()-.5)*22,0,team===0?-12:-22);
+  bot.userData={team,hp:100,wait:Math.random()*2};
+  scene.add(bot);
+  bots.push(bot);
  }
-
- joyX=x/max;
- joyY=y/max;
-
- stick.style.left=(41+x-25)+"px";
- stick.style.top=(41+y-25)+"px";
 }
 
-function resetJoystick(){
- joyX=0;
- joyY=0;
- joyPointer=null;
- stick.style.left="38px";
- stick.style.top="38px";
-}
-
-joystick.addEventListener("pointerdown",e=>{
- e.preventDefault();
- joyPointer=e.pointerId;
- joystick.setPointerCapture(e.pointerId);
- updateJoystick(e);
-});
-
-joystick.addEventListener("pointermove",e=>{
- if(e.pointerId===joyPointer)updateJoystick(e);
-});
-
-joystick.addEventListener("pointerup",resetJoystick);
-joystick.addEventListener("pointercancel",resetJoystick);
-
-// Camera touch controls
-const lookArea=$("lookArea");
-
-lookArea.addEventListener("pointerdown",e=>{
- looking=true;
- lastX=e.clientX;
- lastY=e.clientY;
- lookArea.setPointerCapture(e.pointerId);
-});
-
-lookArea.addEventListener("pointermove",e=>{
- if(!looking)return;
-
- const dx=e.clientX-lastX;
- const dy=e.clientY-lastY;
-
- lastX=e.clientX;
- lastY=e.clientY;
-
- cameraYaw-=dx*sensitivity;
- cameraPitch-=dy*sensitivity;
-
- cameraPitch=THREE.MathUtils.clamp(cameraPitch,-.15,.85);
-});
-
-lookArea.addEventListener("pointerup",()=>looking=false);
-lookArea.addEventListener("pointercancel",()=>looking=false);
-
-// Buttons
-$("jumpButton").addEventListener("pointerdown",e=>{
- e.preventDefault();
- if(running&&player&&player.alive&&onGround){
-  jumpVelocity=8;
-  onGround=false;
- }
-});
-
-$("fireButton").addEventListener("pointerdown",e=>{
- e.preventDefault();
- fireWeapon();
-});
-
-$("blasterButton").onclick=()=>{
- selectedWeapon="blaster";
- $("bottomInfo").textContent="Energy Blaster selected";
-};
-
-$("swordButton").onclick=()=>{
- selectedWeapon="sword";
- $("bottomInfo").textContent="Sword selected";
-};
-
-$("startButton").onclick=startGame;
-
-$("settingsButton").onclick=()=>{
- $("settings").style.display="flex";
-};
-
-$("openSettings").onclick=()=>{
- $("settings").style.display="flex";
-};
-
-$("closeSettings").onclick=()=>{
+function startGame(){
+ if(!scene){message("Please wait for the game to load.");return}
+ $("menu").style.display="none";
  $("settings").style.display="none";
-};
+ $("hud").style.display="block";
+ $("controls").style.display="block";
+ health=100;blueScore=0;redScore=0;
+ player.position.set(0,0,5);
+ spawnBots();
+ running=true;
+ updateHUD();
+}
 
-$("sensitivity").oninput=e=>{
- sensitivity=Number(e.target.value);
- $("sensValue").textContent=sensitivity.toFixed(3);
-};
+function updateHUD(){
+ $("health").textContent="Health: "+health;
+ $("score").textContent="Blue "+blueScore+" - "+redScore+" Red";
+}
 
-$("speed").oninput=e=>{
- moveSpeed=Number(e.target.value);
- $("speedValue").textContent=moveSpeed;
-};
+function updatePlayer(dt){
+ let forward=0,side=0;
+ if(keys.w||keys.arrowup)forward=1;
+ if(keys.s||keys.arrowdown)forward=-1;
+ if(keys.a||keys.arrowleft)side=-1;
+ if(keys.d||keys.arrowright)side=1;
+ forward+=-joyY;
+ side+=joyX;
+ const length=Math.hypot(forward,side);
+ if(length>1){forward/=length;side/=length}
+ const speed=9*dt;
+ player.position.x+=side*speed;
+ player.position.z-=forward*speed;
+ player.position.x=Math.max(-40,Math.min(40,player.position.x));
+ player.position.z=Math.max(-40,Math.min(40,player.position.z));
+ camera.position.x+=(player.position.x-camera.position.x)*Math.min(1,dt*5);
+ camera.position.z+=(player.position.z+7-camera.position.z)*Math.min(1,dt*5);
+ camera.position.y=4;
+ camera.lookAt(player.position.x,1.5,player.position.z);
+}
 
-$("difficulty").onchange=e=>{
- difficulty=Number(e.target.value);
-};
-
-// Keyboard support
-const keys={};
-
-window.addEventListener("keydown",e=>{
- keys[e.code]=true;
-
- if(e.code==="Space"&&running&&onGround){
-  jumpVelocity=8;
-  onGround=false;
- }
-
- if(e.code==="KeyF")fireWeapon();
-});
-
-window.addEventListener("keyup",e=>{
- keys[e.code]=false;
-});
-
-const originalUpdatePlayer=updatePlayer;
-
-function updateKeyboard(){
- if(!running)return;
-
- let x=0,y=0;
-
- if(keys.KeyW||keys.ArrowUp)y=-1;
- if(keys.KeyS||keys.ArrowDown)y=1;
- if(keys.KeyA||keys.ArrowLeft)x=-1;
- if(keys.KeyD||keys.ArrowRight)x=1;
-
- if(x!==0||y!==0){
-  const length=Math.hypot(x,y);
-  joyX=x/length;
-  joyY=y/length;
- }else if(joyPointer===null){
-  joyX=0;
-  joyY=0;
+function updateBots(dt){
+ for(const b of bots){
+  b.userData.wait-=dt;
+  if(b.userData.wait>0)continue;
+  b.userData.wait=.3+Math.random()*.5;
+  const dx=player.position.x-b.position.x;
+  const dz=player.position.z-b.position.z;
+  const dist=Math.hypot(dx,dz);
+  if(dist>3){
+   b.position.x+=dx/dist*dt*2;
+   b.position.z+=dz/dist*dt*2;
+  }
  }
 }
 
-const oldAnimate=animate;
-</script>
-
-<script>
-/* Game startup and keyboard movement integration */
-(() => {
- const start=$("startButton");
- const oldClick=start.onclick;
-
- start.onclick=()=>{
-  oldClick();
- };
-
- const joystick=$("joystick");
- const stick=$("stick");
-
- // Desktop keyboard movement is added to the joystick values.
- const keyState={};
- window.addEventListener("keydown",e=>keyState[e.code]=true);
- window.addEventListener("keyup",e=>keyState[e.code]=false);
-
- function keyboardLoop(){
-  if(running&&joyPointer===null){
-   let x=0,y=0;
-   if(keyState.KeyA||keyState.ArrowLeft)x--;
-   if(keyState.KeyD||keyState.ArrowRight)x++;
-   if(keyState.KeyW||keyState.ArrowUp)y--;
-   if(keyState.KeyS||keyState.ArrowDown)y++;
-
-   const len=Math.hypot(x,y);
-   if(len>0){
-    joyX=x/len;
-    joyY=y/len;
-   }else{
-    joyX=0;
-    joyY=0;
-   }
-  }
-  requestAnimationFrame(keyboardLoop);
+function fire(){
+ if(!running||fireDelay>0)return;
+ fireDelay=.35;
+ let target=null,best=15;
+ for(const b of bots){
+  if(b.userData.team===0)continue;
+  const d=b.position.distanceTo(player.position);
+  if(d<best){best=d;target=b}
  }
- keyboardLoop();
-})();
-</script>
-<script>
+ if(target){
+  target.userData.hp-=50;
+  if(target.userData.hp<=0){
+   scene.remove(target);
+   bots=bots.filter(b=>b!==target);
+   blueScore++;
+   updateHUD();
+  }
+ }
+}
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ if(running){
+  fireDelay=Math.max(0,fireDelay-dt);
+  updatePlayer(dt);
+  updateBots(dt);
+ }
+ renderer.render(scene,camera);
+}
+
+$("start").addEventListener("click",startGame);
+$("openSettings").addEventListener("click",()=>{
+ $("settings").style.display="flex";
+});
+$("closeSettings").addEventListener("click",()=>{
+ $("settings").style.display="none";
+});
+$("sens").addEventListener("input",e=>{
+ sensitivity=Number(e.target.value);
+ $("sensText").textContent=sensitivity;
+});
+$("pause").addEventListener("click",()=>{
+ running=false;
+ $("hud").style.display="none";
+ $("controls").style.display="none";
+ $("menu").style.display="flex";
+});
+$("fire").addEventListener("pointerdown",e=>{
+ e.preventDefault();fire();
+});
+$("jump").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ if(player)player.position.y=.5;
+ setTimeout(()=>{if(player)player.position.y=0},250);
+});
+
+const joy=$("joy"),knob=$("knob");
+let joyPointer=null;
+joy.addEventListener("pointerdown",e=>{
+ joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);
+});
+joy.addEventListener("pointermove",e=>{
+ if(e.pointerId!==joyPointer)return;
+ const r=joy.getBoundingClientRect();
+ let x=e.clientX-(r.left+r.width/2);
+ let y=e.clientY-(r.top+r.height/2);
+ const max=42,len=Math.hypot(x,y);
+ if(len>max){x=x/len*max;y=y/len*max}
+ joyX=x/max;joyY=y/max;
+ knob.style.transform=`translate(${x}px,${y}px)`;
+});
+function resetJoy(){
+ joyPointer=null;joyX=0;joyY=0;
+ knob.style.transform="translate(0,0)";
+}
+joy.addEventListener("pointerup",resetJoy);
+joy.addEventListener("pointercancel",resetJoy);
+
+let lookPointer=null,lastLookX=0;
+$("look").addEventListener("pointerdown",e=>{
+ lookPointer=e.pointerId;
+ lastLookX=e.clientX;
+ $("look").setPointerCapture(e.pointerId);
+});
+$("look").addEventListener("pointermove",e=>{
+ if(e.pointerId!==lookPointer||!running)return;
+ const dx=e.clientX-lastLookX;
+ lastLookX=e.clientX;
+ player.rotation.y-=dx*.003*sensitivity;
+});
+$("look").addEventListener("pointerup",()=>lookPointer=null);
+$("look").addEventListener("pointercancel",()=>lookPointer=null);
+
 init();
 })();
 </script>

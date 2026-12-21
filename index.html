@@ -1,29 +1,30 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Blocknite</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Blocknite 1.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial;touch-action:none}
 canvas{display:block;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none}
-#info{position:absolute;top:12px;left:12px;color:white;text-shadow:1px 2px 3px black;font-weight:bold}
-#joy{position:absolute;left:20px;bottom:25px;width:130px;height:130px;border-radius:50%;background:#ffffff44;border:3px solid #ffffffaa;pointer-events:auto;touch-action:none}
-#stick{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:#ffffffdd;border:2px solid #555}
-.btn{position:absolute;width:68px;height:68px;border-radius:50%;border:2px solid white;background:#202b;color:white;font-weight:bold;pointer-events:auto;touch-action:none}
-#jump{right:20px;bottom:110px}
-#run{right:100px;bottom:25px}
-#switch{right:20px;bottom:25px}
-#attack{right:100px;bottom:110px}
-#shoot{right:180px;bottom:25px}
+#info{position:absolute;top:10px;left:10px;color:white;font-weight:bold;text-shadow:1px 2px 3px black;font-size:15px}
+#joy{position:absolute;left:18px;bottom:22px;width:130px;height:130px;border-radius:50%;background:#ffffff44;border:3px solid white;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:#fff;border:2px solid #555}
+.btn{position:absolute;width:66px;height:66px;border-radius:50%;border:2px solid white;background:#202b;color:white;font-weight:bold;pointer-events:auto;touch-action:none}
+#jump{right:18px;bottom:110px}
+#run{right:95px;bottom:20px}
+#switch{right:18px;bottom:20px}
+#attack{right:95px;bottom:110px}
+#shoot{right:172px;bottom:20px}
+#health{position:absolute;top:55px;left:10px;color:white;text-shadow:1px 2px 3px black;font-weight:bold}
 </style>
 </head>
 <body>
 <div id="ui">
 <div id="info">BLOCKNITE 1.1<br>Drag right side to look around</div>
+<div id="health">BOTS: 3</div>
 <div id="joy"><div id="stick"></div></div>
 <button class="btn" id="jump">JUMP</button>
 <button class="btn" id="run">RUN</button>
@@ -37,7 +38,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x87ceeb);
-scene.fog=new THREE.Fog(0x87ceeb,30,90);
+scene.fog=new THREE.Fog(0x87ceeb,35,100);
 
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,200);
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -52,25 +53,25 @@ scene.add(sun);
 
 function mat(color){return new THREE.MeshStandardMaterial({color});}
 function block(parent,w,h,d,material,x,y,z){
- const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
- mesh.position.set(x,y,z);
- parent.add(mesh);
- return mesh;
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);
+ parent.add(m);
+ return m;
 }
 
-// Island
+// ISLAND
 block(scene,60,1,60,mat(0x48a83c),0,-.5,0);
 
-// Trees
-for(let i=0;i<25;i++){
- const x=(Math.random()-.5)*48;
- const z=(Math.random()-.5)*48;
- if(Math.abs(x)<4&&Math.abs(z)<4)continue;
+// TREES
+for(let i=0;i<30;i++){
+ const x=(Math.random()-.5)*52;
+ const z=(Math.random()-.5)*52;
+ if(Math.abs(x)<5&&Math.abs(z)<5)continue;
  block(scene,.4,1.5,.4,mat(0x754421),x,.75,z);
  block(scene,1.7,1.7,1.7,mat(0x16852d),x,2,z);
 }
 
-// Player
+// PLAYER
 const player=new THREE.Group();
 scene.add(player);
 
@@ -82,13 +83,10 @@ const black=mat(0x111111);
 
 block(player,.8,1,.4,blue,0,1.5,0);
 block(player,.65,.65,.65,skin,0,2.35,0);
-
-// Face
 block(player,.12,.12,.04,white,-.15,2.42,-.34);
 block(player,.12,.12,.04,white,.15,2.42,-.34);
 block(player,.05,.05,.025,black,-.15,2.42,-.37);
 block(player,.05,.05,.025,black,.15,2.42,-.37);
-block(player,.18,.05,.035,black,0,2.2,-.35);
 
 const leftArm=new THREE.Group();
 leftArm.position.set(-.5,1.85,0);
@@ -110,7 +108,7 @@ rightLeg.position.set(.22,1,0);
 player.add(rightLeg);
 block(rightLeg,.3,1,.35,dark,0,-.5,0);
 
-// Sword
+// SWORD
 const sword=new THREE.Group();
 sword.position.set(0,-.55,-.25);
 rightArm.add(sword);
@@ -118,57 +116,82 @@ block(sword,.13,.9,.13,mat(0xcbd5e1),0,.5,0);
 block(sword,.2,.15,.2,mat(0x754421),0,-.05,0);
 block(sword,.35,.09,.13,mat(0x754421),0,.02,0);
 
-// Bow
+// BOW
 const bow=new THREE.Group();
 bow.position.set(0,-.35,-.25);
 rightArm.add(bow);
-const bowCurve=new THREE.Mesh(
- new THREE.TorusGeometry(.4,.045,8,24,Math.PI),
- mat(0x754421)
-);
-bowCurve.rotation.z=Math.PI/2;
-bow.add(bowCurve);
+const curve=new THREE.Mesh(new THREE.TorusGeometry(.4,.045,8,24,Math.PI),mat(0x754421));
+curve.rotation.z=Math.PI/2;
+bow.add(curve);
 block(bow,.04,.8,.04,mat(0xe7d8aa),0,0,0);
-
-// Arrow projectiles
-const arrows=[];
 
 let weapon="sword";
 function updateWeapon(){
  sword.visible=weapon==="sword";
  bow.visible=weapon==="bow";
- document.getElementById("switch").textContent=
- weapon==="sword"?"BOW":"SWORD";
+ document.getElementById("switch").textContent=weapon==="sword"?"BOW":"SWORD";
 }
-updateWeapon();
-
 function switchWeapon(){
  weapon=weapon==="sword"?"bow":"sword";
  updateWeapon();
 }
+updateWeapon();
 
-let attackTime=0;
-function attack(){
- if(weapon==="sword"){
-  attackTime=.35;
- }
+// AI BOTS
+const bots=[];
+function createBot(x,z){
+ const bot=new THREE.Group();
+ const red=mat(0xd34b35);
+ const botSkin=mat(0xffc99b);
+ const pants=mat(0x303c55);
+
+ block(bot,.8,1,.4,red,0,1.5,0);
+ block(bot,.65,.65,.65,botSkin,0,2.35,0);
+ block(bot,.12,.12,.04,white,-.15,2.42,-.34);
+ block(bot,.12,.12,.04,white,.15,2.42,-.34);
+ block(bot,.3,1,.35,pants,-.22,.5,0);
+ block(bot,.3,1,.35,pants,.22,.5,0);
+
+ const back=new THREE.Mesh(new THREE.BoxGeometry(1.1,.12,.08),mat(0x222222));
+ back.position.set(0,3,0);
+ bot.add(back);
+
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(1,.09,.09),mat(0x22dd44));
+ bar.position.set(0,3,.05);
+ bot.add(bar);
+
+ bot.position.set(x,0,z);
+ scene.add(bot);
+ bots.push({mesh:bot,health:100,bar:bar,respawn:0});
+}
+createBot(8,8);
+createBot(-10,5);
+createBot(5,-12);
+
+function updateHealth(bot){
+ const amount=Math.max(0,bot.health/100);
+ bot.bar.scale.x=amount;
+ bot.bar.position.x=-(1-amount)*.5;
+}
+function defeatBot(bot){
+ if(bot.health>0)return;
+ scene.remove(bot.mesh);
+ bot.respawn=4;
 }
 
+// ARROWS
+const arrows=[];
 function shoot(){
  if(weapon!=="bow")return;
+
  const arrow=new THREE.Group();
  block(arrow,.07,.07,.8,mat(0xd6b58a),0,0,0);
- const tip=new THREE.Mesh(
-  new THREE.ConeGeometry(.09,.2,4),
-  mat(0xaaaaaa)
- );
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.09,.2,4),mat(0xaaaaaa));
  tip.rotation.x=-Math.PI/2;
  tip.position.z=-.48;
  arrow.add(tip);
 
- const direction=new THREE.Vector3(
-  -Math.sin(player.rotation.y),0,-Math.cos(player.rotation.y)
- );
+ const direction=new THREE.Vector3(-Math.sin(player.rotation.y),0,-Math.cos(player.rotation.y));
  arrow.position.set(player.position.x,player.position.y+1.8,player.position.z);
  arrow.position.add(direction.clone().multiplyScalar(.8));
  arrow.rotation.y=player.rotation.y;
@@ -176,7 +199,24 @@ function shoot(){
  arrows.push({mesh:arrow,direction,life:3});
 }
 
-// Controls
+// ATTACK
+let attackTime=0;
+function attack(){
+ if(weapon!=="sword")return;
+ attackTime=.35;
+
+ for(const bot of bots){
+  if(bot.health<=0)continue;
+  const distance=player.position.distanceTo(bot.mesh.position);
+  if(distance<2.5){
+   bot.health-=35;
+   updateHealth(bot);
+   defeatBot(bot);
+  }
+ }
+}
+
+// KEYBOARD
 const keys={};
 addEventListener("keydown",e=>{
  keys[e.key.toLowerCase()]=true;
@@ -188,11 +228,10 @@ addEventListener("keydown",e=>{
 });
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
-let moveX=0,moveY=0;
-let running=false;
+// MOVEMENT
+let moveX=0,moveY=0,running=false;
 let velocityY=0,grounded=true;
-let cameraYaw=0,cameraPitch=.18;
-let walkTime=0;
+let cameraYaw=0,cameraPitch=.18,walkTime=0;
 
 function jump(){
  if(!grounded)return;
@@ -200,23 +239,20 @@ function jump(){
  grounded=false;
 }
 
-// Joystick
+// JOYSTICK
 const joy=document.getElementById("joy");
 const stick=document.getElementById("stick");
 let joyId=null;
-
 function moveJoy(e){
  const r=joy.getBoundingClientRect();
  let x=e.clientX-(r.left+r.width/2);
  let y=e.clientY-(r.top+r.height/2);
- const max=42;
- const len=Math.hypot(x,y);
+ const max=42,len=Math.hypot(x,y);
  if(len>max){x=x/len*max;y=y/len*max;}
  moveX=x/max;
  moveY=y/max;
  stick.style.transform=`translate(${x}px,${y}px)`;
 }
-
 joy.addEventListener("pointerdown",e=>{
  joyId=e.pointerId;
  joy.setPointerCapture(e.pointerId);
@@ -234,25 +270,27 @@ function stopJoy(e){
 joy.addEventListener("pointerup",stopJoy);
 joy.addEventListener("pointercancel",stopJoy);
 
-// Camera touch
+// CAMERA LOOK
 let lookId=null,lastX=0,lastY=0;
 renderer.domElement.addEventListener("pointerdown",e=>{
  if(e.clientX<innerWidth*.4||e.clientY>innerHeight-160)return;
  lookId=e.pointerId;
- lastX=e.clientX;lastY=e.clientY;
+ lastX=e.clientX;
+ lastY=e.clientY;
 });
 addEventListener("pointermove",e=>{
  if(e.pointerId!==lookId)return;
  cameraYaw-=(e.clientX-lastX)*.006;
  cameraPitch-=(e.clientY-lastY)*.004;
  cameraPitch=THREE.MathUtils.clamp(cameraPitch,-.25,1);
- lastX=e.clientX;lastY=e.clientY;
+ lastX=e.clientX;
+ lastY=e.clientY;
 });
 function stopLook(e){if(e.pointerId===lookId)lookId=null;}
 addEventListener("pointerup",stopLook);
 addEventListener("pointercancel",stopLook);
 
-// Buttons
+// BUTTONS
 document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 document.getElementById("run").addEventListener("pointerdown",e=>{e.preventDefault();running=true;});
 document.getElementById("run").addEventListener("pointerup",()=>running=false);
@@ -261,7 +299,7 @@ document.getElementById("switch").addEventListener("pointerdown",e=>{e.preventDe
 document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack();});
 document.getElementById("shoot").addEventListener("pointerdown",e=>{e.preventDefault();shoot();});
 
-// Game loop
+// GAME LOOP
 const clock=new THREE.Clock();
 
 function animate(){
@@ -318,9 +356,52 @@ function animate(){
   sword.rotation.x=0;
  }
 
+ // BOT AI
+ for(const bot of bots){
+  if(bot.health<=0){
+   if(bot.respawn>0){
+    bot.respawn-=dt;
+   }else{
+    bot.health=100;
+    bot.mesh.position.set((Math.random()-.5)*35,0,(Math.random()-.5)*35);
+    updateHealth(bot);
+    scene.add(bot.mesh);
+   }
+   continue;
+  }
+
+  const direction=new THREE.Vector3(
+   player.position.x-bot.mesh.position.x,
+   0,
+   player.position.z-bot.mesh.position.z
+  );
+  const distance=direction.length();
+
+  if(distance>1.8&&distance<25){
+   direction.normalize();
+   bot.mesh.position.x+=direction.x*2.5*dt;
+   bot.mesh.position.z+=direction.z*2.5*dt;
+   bot.mesh.rotation.y=Math.atan2(-direction.x,-direction.z);
+  }
+ }
+
+ // ARROW MOVEMENT AND DAMAGE
  for(let i=arrows.length-1;i>=0;i--){
   const a=arrows[i];
   a.mesh.position.add(a.direction.clone().multiplyScalar(22*dt));
+
+  for(const bot of bots){
+   if(bot.health<=0)continue;
+   const center=bot.mesh.position.clone().add(new THREE.Vector3(0,1.5,0));
+   if(a.mesh.position.distanceTo(center)<1){
+    bot.health-=50;
+    updateHealth(bot);
+    defeatBot(bot);
+    a.life=0;
+    break;
+   }
+  }
+
   a.life-=dt;
   if(a.life<=0){
    scene.remove(a.mesh);
@@ -331,9 +412,10 @@ function animate(){
  player.position.x=THREE.MathUtils.clamp(player.position.x,-28,28);
  player.position.z=THREE.MathUtils.clamp(player.position.z,-28,28);
 
- const target=new THREE.Vector3(
-  player.position.x,player.position.y+1.8,player.position.z
- );
+ document.getElementById("health").textContent=
+ "BOTS: "+bots.filter(b=>b.health>0).length;
+
+ const target=new THREE.Vector3(player.position.x,player.position.y+1.8,player.position.z);
  const distance=5.5;
  camera.position.set(
   target.x+Math.sin(cameraYaw)*Math.cos(cameraPitch)*distance,

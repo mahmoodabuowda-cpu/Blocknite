@@ -1,2 +1,1401 @@
 
-<!DOCTYPE html> <html lang="en"> <head> <meta charset="UTF-8"> <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"> <title>Blocknite 1.5 - Online Battle Royale</title> <style> *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#83c9ed;font-family:Arial,sans-serif;touch-action:none} canvas{display:block} button{border:0;border-radius:10px;padding:11px 14px;background:#2878ed;color:white;font-weight:bold;font-size:14px} button:active{transform:scale(.96)} input{max-width:100%} .hidden{display:none!important} .overlay{position:fixed;inset:0;z-index:10;background:#101827ed;color:white;display:flex;align-items:center;justify-content:center;padding:16px} .panel{width:min(94vw,440px);max-height:90vh;overflow:auto;background:#202e42;border:1px solid #ffffff33;border-radius:16px;padding:20px;text-align:center} h1{font-size:38px;color:#67b9ff;margin:0 0 8px} h2{margin:0 0 12px} .panel button{width:100%;margin:5px 0} small{opacity:.8} #hud{position:fixed;inset:0;z-index:3;color:white;pointer-events:none;text-shadow:1px 2px 3px #000} #health{position:absolute;left:12px;top:12px;background:#101827cc;padding:9px 12px;border-radius:9px} #status{position:absolute;left:12px;top:54px;background:#101827bb;padding:8px 10px;border-radius:8px;font-size:13px} #notice{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#101827bb;padding:9px 13px;border-radius:9px;white-space:nowrap} #weapons{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:auto} .weapon{width:53px;height:53px;padding:0;font-size:23px;background:#15243ddd;border:2px solid #ffffff88} .weapon.selected{border:3px solid #ffe35b;background:#315c9c} #joy{position:fixed;z-index:5;left:24px;bottom:25px;width:126px;height:126px;border:2px solid #ffffff99;border-radius:50%;background:#ffffff30} #knob{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:#ffffffbb} #attack,#jump,#interact{position:fixed;z-index:5;right:20px;bottom:27px;width:65px;height:65px;border-radius:50%;padding:0} #attack{right:96px;background:#b34a3c} #interact{right:20px;bottom:104px;width:58px;height:58px;background:#238a68} #lookhint{position:fixed;right:10px;bottom:177px;color:white;font-size:11px;text-shadow:1px 1px 2px black} #cratePrompt{position:fixed;z-index:4;left:50%;bottom:22%;transform:translateX(-50%);background:#101827dd;color:white;padding:9px 13px;border-radius:9px;pointer-events:none} #adminList{max-height:36vh;overflow:auto;text-align:left} .adminrow,.toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;margin:5px 0;background:#34445b;border-radius:8px} .adminrow button{width:auto;margin:0;padding:8px} .toggle input{width:20px;height:20px} #networkStatus{background:#34445b;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere} #coins{position:absolute;left:12px;top:100px;background:#101827cc;padding:8px 12px;border-radius:9px} @media(min-width:800px){ #joy{left:35px} #attack{right:35px} #interact{right:35px} #jump{right:110px} } </style> </head> <body> <div id="menu" class="overlay"> <div class="panel"> <h1>BLOCKNITE</h1> <h2>Version 1.5 · Online Battle Royale</h2> <p>Fight, collect coins and open weapon crates!</p> <button id="play">PLAY OFFLINE</button> <button id="host">HOST ONLINE MATCH</button> <button id="join">JOIN WITH ROOM CODE</button> <button id="settingsOpen">SETTINGS</button> <button id="adminOpen">ADMIN PANEL</button> <small>Online multiplayer beta · Free peer connection</small> </div> </div> <div id="settings" class="overlay hidden"> <div class="panel"> <h2>SETTINGS</h2> <label>Field of view: <span id="fovVal">75</span> <input id="fov" type="range" min="55" max="105" value="75" style="width:100%"> </label> <label>Camera sensitivity: <span id="sensVal">1.0</span> <input id="sens" type="range" min=".3" max="2.5" step=".1" value="1" style="width:100%"> </label> <button id="settingsBack">BACK</button> </div> </div> <div id="network" class="overlay hidden"> <div class="panel"> <h2>ONLINE MATCH</h2> <div id="networkStatus">Not connected</div> <p id="roomCode"></p> <input id="roomInput" placeholder="Enter room code" style="width:100%;padding:12px;border-radius:8px"> <button id="copyRoom">COPY ROOM CODE</button> <button id="connectRoom">CONNECT</button> <button id="networkBack">BACK</button> </div> </div> <div id="admin" class="overlay hidden"> <div class="panel"> <h2>ADMIN CONTROL ROOM</h2> <div id="adminToggles"></div> <h3>Bot management</h3> <div id="adminList"></div> <button id="adminBack">CLOSE</button> </div> </div> <div id="end" class="overlay hidden"> <div class="panel"> <h1 id="endTitle">MATCH OVER</h1> <p id="endText"></p> <button id="again">PLAY AGAIN</button> <button id="endMenu">MAIN MENU</button> </div> </div> <div id="hud" class="hidden"> <div id="health">❤️ <span id="hp">100</span></div> <div id="status"> Competitors: <span id="remaining">10</span><br> Weapon: <span id="weaponName">Common Blaster</span> </div> <div id="coins">🪙 Coins: <span id="coinCount">0</span></div> <div id="notice">Find a crate to collect equipment</div> <div id="weapons"> <button class="weapon selected" data-slot="0">🔫</button> <button class="weapon" data-slot="1">🏹</button> <button class="weapon" data-slot="2">🎯</button> <button class="weapon" data-slot="3">✨</button> </div> </div> <div id="joy" class="hidden"><div id="knob"></div></div> <button id="attack" class="hidden">FIRE</button> <button id="jump" class="hidden">JUMP</button> <button id="interact" class="hidden">OPEN</button> <div id="lookhint" class="hidden">Drag right side to look</div> <div id="cratePrompt" class="hidden">Crate nearby — 50 coins — tap OPEN</div> <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script> <script type="module"> import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'; const $=id=>document.getElementById(id); const scene=new THREE.Scene(); scene.background=new THREE.Color(0x86cbed); scene.fog=new THREE.Fog(0x86cbed,75,190); const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,350); const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.shadowMap.enabled=true; document.body.appendChild(renderer.domElement); scene.add(new THREE.HemisphereLight(0xffffff,0x587b52,2)); const sun=new THREE.DirectionalLight(0xffffff,2.1); sun.position.set(35,65,20); sun.castShadow=true; scene.add(sun); const material=c=>new THREE.MeshStandardMaterial({color:c}); const mats={ grass:material(0x4b9e42), dirt:material(0x795333), wood:material(0x80502d), leaves:material(0x287b38), stone:material(0x858b91), water:material(0x3198c9), crate:material(0x9b632b), gold:material(0xffd447), white:material(0xe8edf2) }; function box(parent,w,h,d,mat,x,y,z){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; parent.add(m); return m; } const island=new THREE.Mesh( new THREE.CylinderGeometry(69,74,5,64),mats.grass ); island.position.y=-2.5; island.receiveShadow=true; scene.add(island); const sea=new THREE.Mesh( new THREE.PlaneGeometry(600,600),mats.water ); sea.rotation.x=-Math.PI/2; sea.position.y=-5.2; scene.add(sea); const wallMat=material(0x9aa5b0); for(let i=0;i<48;i++){ const a=i/48*Math.PI*2; const x=Math.cos(a)*67; const z=Math.sin(a)*67; const w=2*Math.PI*67/48+.5; const wall=box(scene,w,7,1.5,wallMat,x,1,z); wall.rotation.y=-a; } function tree(x,z){ const g=new THREE.Group(); box(g,.8,3,.8,mats.wood,0,0,0); const crown=new THREE.Mesh( new THREE.ConeGeometry(2.5,5,7),mats.leaves ); crown.position.y=3.4; crown.castShadow=true; g.add(crown); g.position.set(x,0,z); scene.add(g); } for(let i=0;i<100;i++){ const a=Math.random()*Math.PI*2; const r=12+Math.random()*51; tree(Math.cos(a)*r,Math.sin(a)*r); } for(let i=0;i<28;i++){ const x=(Math.random()-.5)*110; const z=(Math.random()-.5)*110; if(Math.hypot(x,z)>12){ box(scene,2+Math.random()*2,1.2,2+Math.random()*2,mats.stone,x,-.25,z); } } const pad=new THREE.Group(); const padBase=new THREE.Mesh( new THREE.CylinderGeometry(5,5,.7,32),material(0x293b62) ); padBase.position.y=.1; pad.add(padBase); const ring=new THREE.Mesh( new THREE.TorusGeometry(3.7,.22,10,48),material(0x38e5ff) ); ring.rotation.x=Math.PI/2; ring.position.y=.55; pad.add(ring); scene.add(pad); function makeCharacter(color){ const g=new THREE.Group(); box(g,.95,1.25,.55,material(color),0,1.55,0); box(g,.7,.7,.7,material(0xf0c49b),0,2.55,0); box(g,.12,.12,.07,material(0x222222),-.16,2.6,.37); box(g,.12,.12,.07,material(0x222222),.16,2.6,.37); box(g,.3,.95,.35,material(color),-.65,1.55,0); box(g,.3,.95,.35,material(color),.65,1.55,0); box(g,.38,.85,.4,material(0x263c82),-.24,.48,0); box(g,.38,.85,.4,material(0x263c82),.24,.48,0); return g; } const player=makeCharacter(0x2678ed); scene.add(player); player.position.set(0,0,0); // Visible weapon held by the player const heldWeapon=new THREE.Group(); const gunBody=box(heldWeapon,.22,.22,.85,material(0x303b4c),0,0,0); box(heldWeapon,.12,.13,.35,material(0x111820),0,.02,-.48); box(heldWeapon,.13,.3,.18,material(0x53677d),0,-.2,.12); heldWeapon.position.set(.55,1.65,-.45); player.add(heldWeapon); const rarity=[ {name:'Common',color:0xc7cbd0,weight:48,damage:18}, {name:'Uncommon',color:0x58c76a,weight:27,damage:25}, {name:'Rare',color:0x4c9cff,weight:15,damage:34}, {name:'Epic',color:0xb56aff,weight:8,damage:48}, {name:'Legendary',color:0xffc83d,weight:2,damage:65} ]; const weaponTypes=[ {name:'Blaster',icon:'🔫',range:34}, {name:'Bow',icon:'🏹',range:42}, {name:'Sniper',icon:'🎯',range:75}, {name:'Arc Staff',icon:'✨',range:22} ]; let currentWeapon={ ...weaponTypes[0], rarity:rarity[0], damage:18 }; let health=100; let coins=0; let playing=false; let yaw=0,pitch=.2,sensitivity=1; let moveX=0,moveY=0,velocityY=0,onGround=true; let fly=false,god=false,autoShoot=false,aimAssist=false,oneHit=false,superSpeed=false; let lastFire=0; const bots=[],crates=[],shots=[]; const remotePlayers=new Map(); let peer=null; let hostConnection=null; let connections=[]; let isHost=false; let online=false; let roomCode=''; let networkTimer=null; function chooseRarity(){ let n=Math.random()*100; for(const r of rarity){ n-=r.weight; if(n<=0)return r; } return rarity[0]; } function spawnCrate(x,z){ const g=new THREE.Group(); box(g,1.7,1.3,1.7,mats.crate,0,.65,0); box(g,1.8,.2,1.8,mats.gold,0,1.32,0); const r=chooseRarity(); const glow=new THREE.PointLight(r.color,1.2,7); glow.position.y=2; g.add(glow); g.position.set(x,0,z); scene.add(g); crates.push({group:g,rarity:r,used:false}); } for(let i=0;i<18;i++){ const a=Math.random()*Math.PI*2; const r=12+Math.random()*49; spawnCrate(Math.cos(a)*r,Math.sin(a)*r); } function makeBot(i){ const bot=makeCharacter([0xd94c4c,0xd68c2c,0x9b62d1,0x339c91][i%4]); const a=Math.random()*Math.PI*2; const r=19+Math.random()*35; bot.position.set(Math.cos(a)*r,0,Math.sin(a)*r); scene.add(bot); return { group:bot, hp:100, alive:true, cool:Math.random(), name:'Bot '+(i+1), target:null }; } for(let i=0;i<9;i++)bots.push(makeBot(i)); </script> </body> </html> // ======================================== // BLOCKNITE 1.5 — PART 2 // GAMEPLAY, COINS, CRATES AND BOT AI // ======================================== function updateCoins(){ $('coinCount').textContent=coins; } function updateRemaining(){ const aliveBots=bots.filter(b=>b.alive).length; const alivePlayers=remotePlayers.size; $('remaining').textContent=aliveBots+alivePlayers+1; if(playing&&aliveBots===0&&alivePlayers===0){ finish(true); } } function hideGameUI(){ ['hud','joy','attack','jump','interact','lookhint','cratePrompt'] .forEach(id=>$(id).classList.add('hidden')); } function showGameUI(){ ['hud','joy','attack','jump','interact','lookhint'] .forEach(id=>$(id).classList.remove('hidden')); } function finish(win){ if(!playing)return; playing=false; hideGameUI(); $('endTitle').textContent=win?'VICTORY!':'DEFEAT'; $('endText').textContent=win? 'You are the last player standing!': 'You were eliminated. Try another match!'; $('end').classList.remove('hidden'); } function resetBots(){ bots.forEach((b,i)=>{ b.alive=true; b.hp=100; b.target=null; b.cool=Math.random(); const a=Math.random()*Math.PI*2; const r=19+Math.random()*35; b.group.position.set(Math.cos(a)*r,0,Math.sin(a)*r); scene.add(b.group); }); updateRemaining(); } function startMatch(){ resetBots(); health=100; coins=0; updateCoins(); $('hp').textContent='100'; player.position.set(0,0,0); player.rotation.set(0,0,0); yaw=0; pitch=.2; velocityY=0; onGround=true; fly=false; playing=true; $('menu').classList.add('hidden'); $('settings').classList.add('hidden'); $('admin').classList.add('hidden'); $('network').classList.add('hidden'); $('end').classList.add('hidden'); showGameUI(); selectSlot(0); $('notice').textContent='Match started! Find crates!'; updateRemaining(); } $('play').onclick=()=>{ online=false; isHost=false; startMatch(); }; $('again').onclick=startMatch; $('endMenu').onclick=()=>{ $('end').classList.add('hidden'); $('menu').classList.remove('hidden'); }; $('settingsOpen').onclick=()=>{ $('menu').classList.add('hidden'); $('settings').classList.remove('hidden'); }; $('settingsBack').onclick=()=>{ $('settings').classList.add('hidden'); $('menu').classList.remove('hidden'); }; $('fov').oninput=e=>{ camera.fov=+e.target.value; camera.updateProjectionMatrix(); $('fovVal').textContent=e.target.value; }; $('sens').oninput=e=>{ sensitivity=+e.target.value; $('sensVal').textContent=sensitivity.toFixed(1); }; // ======================================== // WEAPON SYSTEM // ======================================== function selectSlot(slot){ const type=weaponTypes[slot]; currentWeapon={ ...type, rarity:rarity[0], damage:rarity[0].damage }; $('weaponName').textContent='Common '+type.name; document.querySelectorAll('.weapon').forEach(b=>{ b.classList.toggle('selected',+b.dataset.slot===slot); }); updateHeldWeapon(); } function updateHeldWeapon(){ while(heldWeapon.children.length>0){ const child=heldWeapon.children[0]; heldWeapon.remove(child); child.geometry?.dispose(); if(child.material!==undefined){ if(Array.isArray(child.material)){ child.material.forEach(m=>m.dispose()); }else child.material.dispose(); } } const color=currentWeapon.rarity.color; const metal=material(color); const dark=material(0x252b35); if(currentWeapon.name==='Bow'){ const bow= new THREE.Mesh( new THREE.TorusGeometry(.35,.045,8,20,Math.PI), metal ); bow.rotation.z=Math.PI/2; heldWeapon.add(bow); box(heldWeapon,.05,.85,.05,dark,0,0,0); }else if(currentWeapon.name==='Arc Staff'){ box(heldWeapon,.13,1.1,.13,metal,0,0,0); box(heldWeapon,.32,.22,.32,metal,0,.55,0); }else{ box(heldWeapon,.22,.22,.85,metal,0,0,0); box(heldWeapon,.12,.13,.35,dark,0,.02,-.48); box(heldWeapon,.13,.3,.18,dark,0,-.2,.12); } } document.querySelectorAll('.weapon').forEach(b=>{ b.onclick=()=>selectSlot(+b.dataset.slot); }); function setHealth(v){ health=Math.max(0,Math.min(100,v)); if(god)health=100; $('hp').textContent=health; if(health<=0)finish(false); } function eliminateBot(bot,credited=true){ if(!bot.alive)return; bot.alive=false; scene.remove(bot.group); if(credited){ coins+=10; updateCoins(); $('notice').textContent='Elimination! +10 coins'; } updateRemaining(); } function damageBot(bot,amount,credited=true){ if(!bot.alive)return; bot.hp-=oneHit?1000:amount; if(bot.hp<=0)eliminateBot(bot,credited); } function nearestBot(maxRange){ let target=null; let best=maxRange; for(const b of bots){ if(!b.alive)continue; const d=player.position.distanceTo(b.group.position); if(d<best){ best=d; target=b; } } return target; } function fire(){ if(!playing)return; const now=performance.now(); if(now-lastFire<360)return; lastFire=now; const target=nearestBot(currentWeapon.range); if(!target){ $('notice').textContent='No bot in range'; return; } const mesh=new THREE.Mesh( new THREE.SphereGeometry(.13,8,8), material(currentWeapon.rarity.color) ); mesh.position.copy(player.position).add(new THREE.Vector3(0,1.8,0)); const dest=target.group.position.clone().add(new THREE.Vector3(0,1.5,0)); const dir=dest.sub(mesh.position).normalize(); scene.add(mesh); shots.push({ mesh, dir, life:0, target, damage:currentWeapon.damage }); } $('attack').onpointerdown=e=>{ e.preventDefault(); fire(); }; // ======================================== // CRATE SYSTEM // ======================================== function interact(){ if(!playing)return; const c=crates.find(c=> !c.used&&c.group.position.distanceTo(player.position)<5 ); if(!c){ $('notice').textContent='Move closer to a crate'; return; } if(coins<50){ $('notice').textContent='You need 50 coins to open a crate!'; return; } coins-=50; updateCoins(); c.used=true; scene.remove(c.group); const type=weaponTypes[ Math.floor(Math.random()*weaponTypes.length) ]; currentWeapon={ ...type, rarity:c.rarity, damage:c.rarity.damage }; $('weaponName').textContent=c.rarity.name+' '+type.name; $('notice').textContent=c.rarity.name+' '+type.name+' collected!'; updateHeldWeapon(); } $('interact').onpointerdown=e=>{ e.preventDefault(); interact(); }; // ======================================== // MOBILE JOYSTICK // ======================================== const joy=$('joy'); const knob=$('knob'); let joyId=null; function moveJoy(e){ const r=joy.getBoundingClientRect(); const cx=r.left+r.width/2; const cy=r.top+r.height/2; let dx=e.clientX-cx; let dy=e.clientY-cy; const len=Math.hypot(dx,dy); const max=39; if(len>max){ dx=dx/len*max; dy=dy/len*max; } knob.style.transform=`translate(${dx}px,${dy}px)`; moveX=dx/max; moveY=dy/max; } joy.addEventListener('pointerdown',e=>{ e.preventDefault(); joyId=e.pointerId; joy.setPointerCapture(e.pointerId); moveJoy(e); }); joy.addEventListener('pointermove',e=>{ if(e.pointerId===joyId)moveJoy(e); }); function resetJoy(){ joyId=null; moveX=0; moveY=0; knob.style.transform='translate(0,0)'; } joy.addEventListener('pointerup',resetJoy); joy.addEventListener('pointercancel',resetJoy); // ======================================== // CAMERA CONTROLS // ======================================== let lookId=null; let lastX=0,lastY=0; renderer.domElement.addEventListener('pointerdown',e=>{ if(!playing||e.clientX<innerWidth*.45)return; lookId=e.pointerId; lastX=e.clientX; lastY=e.clientY; renderer.domElement.setPointerCapture(e.pointerId); }); renderer.domElement.addEventListener('pointermove',e=>{ if(e.pointerId!==lookId)return; const dx=e.clientX-lastX; const dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY; yaw-=dx*.006*sensitivity; pitch=Math.max(-.25,Math.min(.9,pitch+dy*.004*sensitivity)); }); function stopLook(e){ if(e.pointerId===lookId)lookId=null; } renderer.domElement.addEventListener('pointerup',stopLook); renderer.domElement.addEventListener('pointercancel',stopLook); // ======================================== // KEYBOARD CONTROLS // ======================================== const keys={}; addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=true; if(e.key===' ')jump(); if(e.key.toLowerCase()==='e')interact(); if(e.key.toLowerCase()==='f')fire(); if(['1','2','3','4'].includes(e.key)){ selectSlot(+e.key-1); } }); addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=false; }); function jump(){ if(!playing)return; if(fly){ velocityY=7; return; } if(onGround){ velocityY=8; onGround=false; } } $('jump').onpointerdown=e=>{ e.preventDefault(); jump(); }; // ======================================== // BOT TARGETING AND BATTLES // ======================================== function nearestEnemy(bot){ let target=null; let best=55; const pd=bot.group.position.distanceTo(player.position); if(pd<best){ best=pd; target={type:'player',object:player}; } for(const other of bots){ if(other===bot||!other.alive)continue; const d=bot.group.position.distanceTo(other.group.position); if(d<best){ best=d; target={type:'bot',object:other}; } } return target; } function botAttack(bot,target){ if(!target)return; if(bot.cool>0)return; bot.cool=1.3; if(target.type==='player'){ setHealth(health-7); }else{ damageBot(target.object,12,false); } } // ======================================== // MAIN GAME UPDATE // ======================================== function update(dt){ if(!playing)return; let f=0,s=0; if(keys.w||keys.arrowup)f+=1; if(keys.s||keys.arrowdown)f-=1; if(keys.a||keys.arrowleft)s-=1; if(keys.d||keys.arrowright)s+=1; f-=moveY; s+=moveX; const len=Math.hypot(f,s); if(len>1){ f/=len; s/=len; } const speed=superSpeed?13:keys.shift?9:6; const dx=-Math.sin(yaw)*f+Math.cos(yaw)*s; const dz=-Math.cos(yaw)*f-Math.sin(yaw)*s; player.position.x+=dx*speed*dt; player.position.z+=dz*speed*dt; player.position.x=Math.max(-63,Math.min(63,player.position.x)); player.position.z=Math.max(-63,Math.min(63,player.position.z)); if(len>.05)player.rotation.y=Math.atan2(dx,dz); if(fly){ if(keys[' '])player.position.y+=8*dt; if(keys.control)player.position.y-=8*dt; }else if(player.position.y>0||!onGround){ velocityY-=19*dt; player.position.y+=velocityY*dt; if(player.position.y<=0){ player.position.y=0; velocityY=0; onGround=true; } } // Bots choose nearby enemies and fight. for(const b of bots){ if(!b.alive)continue; b.cool-=dt; const target=nearestEnemy(b); if(!target)continue; const delta=target.object.position.clone().sub(b.group.position); const d=delta.length(); if(d>2.5){ delta.normalize(); b.group.position.addScaledVector(delta,2.3*dt); b.group.rotation.y=Math.atan2(delta.x,delta.z); }else{ botAttack(b,target); } } // Player projectiles for(let i=shots.length-1;i>=0;i--){ const p=shots[i]; p.life+=dt; p.mesh.position.addScaledVector(p.dir,45*dt); if(!p.target.alive){ scene.remove(p.mesh); shots.splice(i,1); continue; } const targetPosition=p.target.group.position.clone().add( new THREE.Vector3(0,1.4,0) ); if(p.mesh.position.distanceTo(targetPosition)<1.4){ damageBot(p.target,p.damage,true); scene.remove(p.mesh); shots.splice(i,1); }else if(p.life>2.2){ scene.remove(p.mesh); shots.splice(i,1); } } const closeCrate=crates.some(c=> !c.used&&c.group.position.distanceTo(player.position)<5 ); $('cratePrompt').classList.toggle('hidden',!closeCrate); if(autoShoot&&nearestBot(currentWeapon.range))fire(); if(aimAssist){ const b=nearestBot(currentWeapon.range); if(b){ const d=b.group.position.clone().sub(player.position); yaw=Math.atan2(-d.x,-d.z); } } } // ======================================== // ADMIN PANEL // ======================================== const powers={ autoShoot:false, aimAssist:false, fly:false, god:false, oneHit:false, superSpeed:false }; const powerDefs=[ ['autoShoot','Auto-shoot nearby bots'], ['aimAssist','Aim assist toward bots'], ['fly','Fly mode'], ['god','God mode'], ['oneHit','One-hit bot defeats'], ['superSpeed','Super speed'] ]; function buildAdmin(){ $('adminToggles').innerHTML=''; for(const [key,label] of powerDefs){ const row=document.createElement('label'); row.className='toggle'; const text=document.createElement('span'); text.textContent=label; const input=document.createElement('input'); input.type='checkbox'; input.checked=powers[key]; input.onchange=()=>{ powers[key]=input.checked; if(key==='god')god=input.checked; if(key==='fly')fly=input.checked; if(key==='autoShoot')autoShoot=input.checked; if(key==='aimAssist')aimAssist=input.checked; if(key==='oneHit')oneHit=input.checked; if(key==='superSpeed')superSpeed=input.checked; if(key==='god'&&input.checked)setHealth(100); }; row.append(text,input); $('adminToggles').append(row); } $('adminList').innerHTML=''; bots.forEach(b=>{ const row=document.createElement('div'); row.className='adminrow'; const name=document.createElement('span'); name.textContent=b.name+' · '+(b.alive?'Active':'Eliminated'); const btn=document.createElement('button'); btn.textContent=b.alive?'ELIMINATE':'RESPAWN'; btn.onclick=()=>{ if(b.alive){ eliminateBot(b,false); }else{ b.alive=true; b.hp=100; const a=Math.random()*Math.PI*2; b.group.position.set(Math.cos(a)*35,0,Math.sin(a)*35); scene.add(b.group); } buildAdmin(); updateRemaining(); }; row.append(name,btn); $('adminList').append(row); }); } $('adminOpen').onclick=()=>{ $('menu').classList.add('hidden'); $('admin').classList.remove('hidden'); buildAdmin(); }; $('adminBack').onclick=()=>{ $('admin').classList.add('hidden'); $('menu').classList.remove('hidden'); }; // ======================================== // BLOCKNITE 1.5 — PART 3 // ONLINE MULTIPLAYER AND GAME LOOP // ======================================== // PeerJS room connection function setNetworkStatus(message){ $('networkStatus').textContent=message; } function showNetwork(){ $('menu').classList.add('hidden'); $('network').classList.remove('hidden'); } function makePeer(){ return new Promise((resolve,reject)=>{ if(typeof Peer==='undefined'){ reject(new Error('PeerJS could not load. Check your internet connection.')); return; } const p=new Peer(); p.on('open',id=>resolve({peer:p,id})); p.on('error',err=>reject(err)); }); } function sendToAll(data){ connections.forEach(conn=>{ if(conn.open)conn.send(data); }); } function sendToHost(data){ if(hostConnection&&hostConnection.open){ hostConnection.send(data); } } function handleRemoteMessage(conn,data){ if(!data||typeof data!=='object')return; if(isHost){ if(data.type==='move'){ const remote=remotePlayers.get(conn.peer); if(remote){ remote.x=Number(data.x)||0; remote.z=Number(data.z)||0; remote.yaw=Number(data.yaw)||0; } } if(data.type==='attack'){ const remote=remotePlayers.get(conn.peer); if(remote){ const target=nearestBot(35); if(target)damageBot(target,18,true); } } broadcastPlayers(); }else{ if(data.type==='state'){ applyRemoteState(data.players||[]); if(Array.isArray(data.bots)){ data.bots.forEach((b,i)=>{ const local=bots[i]; if(!local)return; local.alive=!!b.alive; local.hp=Number(b.hp)||0; local.group.visible=local.alive; if(Number.isFinite(b.x)&&Number.isFinite(b.z)){ local.group.position.set(b.x,0,b.z); } }); } } if(data.type==='start'){ startMatch(); online=true; } } } function attachConnection(conn){ conn.on('open',()=>{ if(isHost){ if(remotePlayers.size>=9){ conn.send({type:'full'}); conn.close(); return; } connections.push(conn); remotePlayers.set(conn.peer,{ id:conn.peer, x:0,z:0,yaw:0 }); conn.send({type:'joined',roomCode}); $('notice').textContent='A player joined!'; broadcastPlayers(); }else{ hostConnection=conn; setNetworkStatus('Connected to room!'); conn.send({type:'hello'}); } }); conn.on('data',data=>handleRemoteMessage(conn,data)); conn.on('close',()=>{ connections=connections.filter(c=>c!==conn); remotePlayers.delete(conn.peer); if(hostConnection===conn)hostConnection=null; if(isHost){ $('notice').textContent='A player left. A bot fills the slot.'; broadcastPlayers(); } }); conn.on('error',err=>{ console.warn('Connection error:',err); }); } // Host creates a room $('host').onclick=async()=>{ showNetwork(); setNetworkStatus('Creating room...'); isHost=true; online=true; remotePlayers.clear(); connections=[]; try{ const result=await makePeer(); peer=result.peer; roomCode=result.id; peer.on('connection',conn=>attachConnection(conn)); $('roomCode').textContent='Your room code: '+roomCode; $('roomInput').value=roomCode; $('copyRoom').classList.remove('hidden'); setNetworkStatus('Room created. Waiting for players.'); startMatch(); online=true; }catch(err){ isHost=false; online=false; setNetworkStatus('Could not create room: '+err.message); } }; // Join an existing room $('join').onclick=()=>{ showNetwork(); setNetworkStatus('Enter a room code to join.'); $('roomCode').textContent=''; }; $('connectRoom').onclick=async()=>{ const code=$('roomInput').value.trim(); if(!code){ setNetworkStatus('Enter a room code first.'); return; } setNetworkStatus('Connecting...'); isHost=false; online=true; try{ const result=await makePeer(); peer=result.peer; const conn=peer.connect(code,{reliable:true}); hostConnection=conn; conn.on('open',()=>{ setNetworkStatus('Connected! Waiting for match.'); conn.send({type:'hello'}); }); conn.on('data',data=>{ if(data.type==='joined'){ setNetworkStatus('Joined room '+code); startMatch(); online=true; }else if(data.type==='full'){ setNetworkStatus('This room is full.'); online=false; }else{ handleRemoteMessage(conn,data); } }); conn.on('close',()=>{ setNetworkStatus('Connection lost.'); online=false; }); }catch(err){ online=false; setNetworkStatus('Connection failed: '+err.message); } }; $('copyRoom').onclick=()=>{ if(roomCode&&navigator.clipboard){ navigator.clipboard.writeText(roomCode); setNetworkStatus('Room code copied!'); }else{ setNetworkStatus('Copy is unavailable in this browser.'); } }; $('networkBack').onclick=()=>{ $('network').classList.add('hidden'); $('menu').classList.remove('hidden'); }; // Remote player visuals function applyRemoteState(players){ const seen=new Set(); players.forEach(data=>{ if(data.id===peer?.id)return; seen.add(data.id); let remote=remotePlayers.get(data.id); if(!remote){ const group=makeCharacter(0xe6a33b); scene.add(group); remote={ group, x:0,z:0,yaw:0 }; remotePlayers.set(data.id,remote); } remote.x=Number(data.x)||0; remote.z=Number(data.z)||0; remote.yaw=Number(data.yaw)||0; if(remote.group){ remote.group.position.set(remote.x,0,remote.z); remote.group.rotation.y=remote.yaw; } }); remotePlayers.forEach((remote,id)=>{ if(remote.group&&!seen.has(id)){ scene.remove(remote.group); remotePlayers.delete(id); } }); } function broadcastPlayers(){ if(!isHost)return; const players=[]; remotePlayers.forEach((p,id)=>{ players.push({ id, x:p.x, z:p.z, yaw:p.yaw }); }); const botData=bots.map(b=>({ alive:b.alive, hp:b.hp, x:b.group.position.x, z:b.group.position.z })); sendToAll({ type:'state', players, bots:botData }); } // Send player position to host let networkSendTimer=0; function updateNetwork(dt){ if(!online)return; networkSendTimer+=dt; if(networkSendTimer<.08)return; networkSendTimer=0; if(isHost){ broadcastPlayers(); }else if(hostConnection&&hostConnection.open){ hostConnection.send({ type:'move', x:player.position.x, z:player.position.z, yaw:player.rotation.y }); } } // Online attack message const originalFire=fire; fire=function(){ if(!playing)return; originalFire(); if(online&&!isHost&&hostConnection&&hostConnection.open){ hostConnection.send({type:'attack'}); } }; // Update remote player visuals function updateRemotePlayers(dt){ remotePlayers.forEach(remote=>{ if(!remote.group)return; const target=new THREE.Vector3(remote.x,0,remote.z); remote.group.position.lerp(target,Math.min(1,dt*12)); remote.group.rotation.y=remote.yaw; }); } // ======================================== // CAMERA AND RENDER LOOP // ======================================== const clock=new THREE.Clock(); function animate(){ requestAnimationFrame(animate); const dt=Math.min(clock.getDelta(),.04); if(playing){ update(dt); updateNetwork(dt); updateRemotePlayers(dt); } const target=player.position.clone().add( new THREE.Vector3(0,1.7,0) ); const dist=8; camera.position.set( target.x+Math.sin(yaw)*Math.cos(pitch)*dist, target.y+(Math.sin(pitch)+.25)*dist, target.z+Math.cos(yaw)*Math.cos(pitch)*dist ); camera.lookAt(target); renderer.render(scene,camera); } animate(); // ======================================== // WINDOW RESIZE // ======================================== addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); }); // Initial HUD values updateCoins(); updateRemaining(); selectSlot(0); </script> </body> </html> 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Blocknite 1.5 - Online Battle Royale</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#83c9ed;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block}
+button{border:0;border-radius:10px;padding:11px 14px;background:#2878ed;color:white;font-weight:bold;font-size:14px}
+button:active{transform:scale(.96)}
+input{max-width:100%}
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;z-index:10;background:#101827ed;color:white;display:flex;align-items:center;justify-content:center;padding:16px}
+.panel{width:min(94vw,440px);max-height:90vh;overflow:auto;background:#202e42;border:1px solid #ffffff33;border-radius:16px;padding:20px;text-align:center}
+h1{font-size:38px;color:#67b9ff;margin:0 0 8px}
+h2{margin:0 0 12px}
+.panel button{width:100%;margin:5px 0}
+small{opacity:.8}
+#hud{position:fixed;inset:0;z-index:3;color:white;pointer-events:none;text-shadow:1px 2px 3px #000}
+#health{position:absolute;left:12px;top:12px;background:#101827cc;padding:9px 12px;border-radius:9px}
+#status{position:absolute;left:12px;top:54px;background:#101827bb;padding:8px 10px;border-radius:8px;font-size:13px}
+#notice{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#101827bb;padding:9px 13px;border-radius:9px;white-space:nowrap}
+#weapons{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.weapon{width:53px;height:53px;padding:0;font-size:23px;background:#15243ddd;border:2px solid #ffffff88}
+.weapon.selected{border:3px solid #ffe35b;background:#315c9c}
+#joy{position:fixed;z-index:5;left:24px;bottom:25px;width:126px;height:126px;border:2px solid #ffffff99;border-radius:50%;background:#ffffff30}
+#knob{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:#ffffffbb}
+#attack,#jump,#interact{position:fixed;z-index:5;right:20px;bottom:27px;width:65px;height:65px;border-radius:50%;padding:0}
+#attack{right:96px;background:#b34a3c}
+#interact{right:20px;bottom:104px;width:58px;height:58px;background:#238a68}
+#lookhint{position:fixed;right:10px;bottom:177px;color:white;font-size:11px;text-shadow:1px 1px 2px black}
+#cratePrompt{position:fixed;z-index:4;left:50%;bottom:22%;transform:translateX(-50%);background:#101827dd;color:white;padding:9px 13px;border-radius:9px;pointer-events:none}
+#adminList{max-height:36vh;overflow:auto;text-align:left}
+.adminrow,.toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;margin:5px 0;background:#34445b;border-radius:8px}
+.adminrow button{width:auto;margin:0;padding:8px}
+.toggle input{width:20px;height:20px}
+#networkStatus{background:#34445b;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+#coins{position:absolute;left:12px;top:100px;background:#101827cc;padding:8px 12px;border-radius:9px}
+@media(min-width:800px){
+ #joy{left:35px}
+ #attack{right:35px}
+ #interact{right:35px}
+ #jump{right:110px}
+}
+</style>
+</head>
+<body>
+
+<div id="menu" class="overlay">
+ <div class="panel">
+  <h1>BLOCKNITE</h1>
+  <h2>Version 1.5 · Online Battle Royale</h2>
+  <p>Fight, collect coins and open weapon crates!</p>
+  <button id="play">PLAY OFFLINE</button>
+  <button id="host">HOST ONLINE MATCH</button>
+  <button id="join">JOIN WITH ROOM CODE</button>
+  <button id="settingsOpen">SETTINGS</button>
+  <button id="adminOpen">ADMIN PANEL</button>
+  <small>Online multiplayer beta · Free peer connection</small>
+ </div>
+</div>
+
+<div id="settings" class="overlay hidden">
+ <div class="panel">
+  <h2>SETTINGS</h2>
+  <label>Field of view: <span id="fovVal">75</span>
+   <input id="fov" type="range" min="55" max="105" value="75" style="width:100%">
+  </label>
+  <label>Camera sensitivity: <span id="sensVal">1.0</span>
+   <input id="sens" type="range" min=".3" max="2.5" step=".1" value="1" style="width:100%">
+  </label>
+  <button id="settingsBack">BACK</button>
+ </div>
+</div>
+
+<div id="network" class="overlay hidden">
+ <div class="panel">
+  <h2>ONLINE MATCH</h2>
+  <div id="networkStatus">Not connected</div>
+  <p id="roomCode"></p>
+  <input id="roomInput" placeholder="Enter room code" style="width:100%;padding:12px;border-radius:8px">
+  <button id="copyRoom">COPY ROOM CODE</button>
+  <button id="connectRoom">CONNECT</button>
+  <button id="networkBack">BACK</button>
+ </div>
+</div>
+
+<div id="admin" class="overlay hidden">
+ <div class="panel">
+  <h2>ADMIN CONTROL ROOM</h2>
+  <div id="adminToggles"></div>
+  <h3>Bot management</h3>
+  <div id="adminList"></div>
+  <button id="adminBack">CLOSE</button>
+ </div>
+</div>
+
+<div id="end" class="overlay hidden">
+ <div class="panel">
+  <h1 id="endTitle">MATCH OVER</h1>
+  <p id="endText"></p>
+  <button id="again">PLAY AGAIN</button>
+  <button id="endMenu">MAIN MENU</button>
+ </div>
+</div>
+
+<div id="hud" class="hidden">
+ <div id="health">❤️ <span id="hp">100</span></div>
+ <div id="status">
+  Competitors: <span id="remaining">10</span><br>
+  Weapon: <span id="weaponName">Common Blaster</span>
+ </div>
+ <div id="coins">🪙 Coins: <span id="coinCount">0</span></div>
+ <div id="notice">Find a crate to collect equipment</div>
+ <div id="weapons">
+  <button class="weapon selected" data-slot="0">🔫</button>
+  <button class="weapon" data-slot="1">🏹</button>
+  <button class="weapon" data-slot="2">🎯</button>
+  <button class="weapon" data-slot="3">✨</button>
+ </div>
+</div>
+
+<div id="joy" class="hidden"><div id="knob"></div></div>
+<button id="attack" class="hidden">FIRE</button>
+<button id="jump" class="hidden">JUMP</button>
+<button id="interact" class="hidden">OPEN</button>
+<div id="lookhint" class="hidden">Drag right side to look</div>
+<div id="cratePrompt" class="hidden">Crate nearby — 50 coins — tap OPEN</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x86cbed);
+scene.fog=new THREE.Fog(0x86cbed,75,190);
+
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,350);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x587b52,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);
+sun.position.set(35,65,20);
+sun.castShadow=true;
+scene.add(sun);
+
+const material=c=>new THREE.MeshStandardMaterial({color:c});
+const mats={
+ grass:material(0x4b9e42),
+ dirt:material(0x795333),
+ wood:material(0x80502d),
+ leaves:material(0x287b38),
+ stone:material(0x858b91),
+ water:material(0x3198c9),
+ crate:material(0x9b632b),
+ gold:material(0xffd447),
+ white:material(0xe8edf2)
+};
+
+function box(parent,w,h,d,mat,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
+}
+
+const island=new THREE.Mesh(
+ new THREE.CylinderGeometry(69,74,5,64),mats.grass
+);
+island.position.y=-2.5;
+island.receiveShadow=true;
+scene.add(island);
+
+const sea=new THREE.Mesh(
+ new THREE.PlaneGeometry(600,600),mats.water
+);
+sea.rotation.x=-Math.PI/2;
+sea.position.y=-5.2;
+scene.add(sea);
+
+const wallMat=material(0x9aa5b0);
+for(let i=0;i<48;i++){
+ const a=i/48*Math.PI*2;
+ const x=Math.cos(a)*67;
+ const z=Math.sin(a)*67;
+ const w=2*Math.PI*67/48+.5;
+ const wall=box(scene,w,7,1.5,wallMat,x,1,z);
+ wall.rotation.y=-a;
+}
+
+function tree(x,z){
+ const g=new THREE.Group();
+ box(g,.8,3,.8,mats.wood,0,0,0);
+ const crown=new THREE.Mesh(
+  new THREE.ConeGeometry(2.5,5,7),mats.leaves
+ );
+ crown.position.y=3.4;
+ crown.castShadow=true;
+ g.add(crown);
+ g.position.set(x,0,z);
+ scene.add(g);
+}
+
+for(let i=0;i<100;i++){
+ const a=Math.random()*Math.PI*2;
+ const r=12+Math.random()*51;
+ tree(Math.cos(a)*r,Math.sin(a)*r);
+}
+
+for(let i=0;i<28;i++){
+ const x=(Math.random()-.5)*110;
+ const z=(Math.random()-.5)*110;
+ if(Math.hypot(x,z)>12){
+  box(scene,2+Math.random()*2,1.2,2+Math.random()*2,mats.stone,x,-.25,z);
+ }
+}
+
+const pad=new THREE.Group();
+const padBase=new THREE.Mesh(
+ new THREE.CylinderGeometry(5,5,.7,32),material(0x293b62)
+);
+padBase.position.y=.1;
+pad.add(padBase);
+
+const ring=new THREE.Mesh(
+ new THREE.TorusGeometry(3.7,.22,10,48),material(0x38e5ff)
+);
+ring.rotation.x=Math.PI/2;
+ring.position.y=.55;
+pad.add(ring);
+scene.add(pad);
+
+function makeCharacter(color){
+ const g=new THREE.Group();
+ box(g,.95,1.25,.55,material(color),0,1.55,0);
+ box(g,.7,.7,.7,material(0xf0c49b),0,2.55,0);
+ box(g,.12,.12,.07,material(0x222222),-.16,2.6,.37);
+ box(g,.12,.12,.07,material(0x222222),.16,2.6,.37);
+ box(g,.3,.95,.35,material(color),-.65,1.55,0);
+ box(g,.3,.95,.35,material(color),.65,1.55,0);
+ box(g,.38,.85,.4,material(0x263c82),-.24,.48,0);
+ box(g,.38,.85,.4,material(0x263c82),.24,.48,0);
+ return g;
+}
+
+const player=makeCharacter(0x2678ed);
+scene.add(player);
+player.position.set(0,0,0);
+
+// Visible weapon held by the player
+const heldWeapon=new THREE.Group();
+const gunBody=box(heldWeapon,.22,.22,.85,material(0x303b4c),0,0,0);
+box(heldWeapon,.12,.13,.35,material(0x111820),0,.02,-.48);
+box(heldWeapon,.13,.3,.18,material(0x53677d),0,-.2,.12);
+heldWeapon.position.set(.55,1.65,-.45);
+player.add(heldWeapon);
+
+const rarity=[
+ {name:'Common',color:0xc7cbd0,weight:48,damage:18},
+ {name:'Uncommon',color:0x58c76a,weight:27,damage:25},
+ {name:'Rare',color:0x4c9cff,weight:15,damage:34},
+ {name:'Epic',color:0xb56aff,weight:8,damage:48},
+ {name:'Legendary',color:0xffc83d,weight:2,damage:65}
+];
+
+const weaponTypes=[
+ {name:'Blaster',icon:'🔫',range:34},
+ {name:'Bow',icon:'🏹',range:42},
+ {name:'Sniper',icon:'🎯',range:75},
+ {name:'Arc Staff',icon:'✨',range:22}
+];
+
+let currentWeapon={
+ ...weaponTypes[0],
+ rarity:rarity[0],
+ damage:18
+};
+
+let health=100;
+let coins=0;
+let playing=false;
+let yaw=0,pitch=.2,sensitivity=1;
+let moveX=0,moveY=0,velocityY=0,onGround=true;
+let fly=false,god=false,autoShoot=false,aimAssist=false,oneHit=false,superSpeed=false;
+let lastFire=0;
+const bots=[],crates=[],shots=[];
+const remotePlayers=new Map();
+
+let peer=null;
+let hostConnection=null;
+let connections=[];
+let isHost=false;
+let online=false;
+let roomCode='';
+let networkTimer=null;
+
+function chooseRarity(){
+ let n=Math.random()*100;
+ for(const r of rarity){
+  n-=r.weight;
+  if(n<=0)return r;
+ }
+ return rarity[0];
+}
+
+function spawnCrate(x,z){
+ const g=new THREE.Group();
+ box(g,1.7,1.3,1.7,mats.crate,0,.65,0);
+ box(g,1.8,.2,1.8,mats.gold,0,1.32,0);
+ const r=chooseRarity();
+ const glow=new THREE.PointLight(r.color,1.2,7);
+ glow.position.y=2;
+ g.add(glow);
+ g.position.set(x,0,z);
+ scene.add(g);
+ crates.push({group:g,rarity:r,used:false});
+}
+
+for(let i=0;i<18;i++){
+ const a=Math.random()*Math.PI*2;
+ const r=12+Math.random()*49;
+ spawnCrate(Math.cos(a)*r,Math.sin(a)*r);
+}
+
+function makeBot(i){
+ const bot=makeCharacter([0xd94c4c,0xd68c2c,0x9b62d1,0x339c91][i%4]);
+ const a=Math.random()*Math.PI*2;
+ const r=19+Math.random()*35;
+ bot.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+ scene.add(bot);
+ return {
+  group:bot,
+  hp:100,
+  alive:true,
+  cool:Math.random(),
+  name:'Bot '+(i+1),
+  target:null
+ };
+}
+
+for(let i=0;i<9;i++)bots.push(makeBot(i));
+</script>
+</body>
+</html>
+// ========================================
+// BLOCKNITE 1.5 — PART 2
+// GAMEPLAY, COINS, CRATES AND BOT AI
+// ========================================
+
+function updateCoins(){
+ $('coinCount').textContent=coins;
+}
+
+function updateRemaining(){
+ const aliveBots=bots.filter(b=>b.alive).length;
+ const alivePlayers=remotePlayers.size;
+ $('remaining').textContent=aliveBots+alivePlayers+1;
+ if(playing&&aliveBots===0&&alivePlayers===0){
+  finish(true);
+ }
+}
+
+function hideGameUI(){
+ ['hud','joy','attack','jump','interact','lookhint','cratePrompt']
+ .forEach(id=>$(id).classList.add('hidden'));
+}
+
+function showGameUI(){
+ ['hud','joy','attack','jump','interact','lookhint']
+ .forEach(id=>$(id).classList.remove('hidden'));
+}
+
+function finish(win){
+ if(!playing)return;
+ playing=false;
+ hideGameUI();
+ $('endTitle').textContent=win?'VICTORY!':'DEFEAT';
+ $('endText').textContent=win?
+ 'You are the last player standing!':
+ 'You were eliminated. Try another match!';
+ $('end').classList.remove('hidden');
+}
+
+function resetBots(){
+ bots.forEach((b,i)=>{
+  b.alive=true;
+  b.hp=100;
+  b.target=null;
+  b.cool=Math.random();
+  const a=Math.random()*Math.PI*2;
+  const r=19+Math.random()*35;
+  b.group.position.set(Math.cos(a)*r,0,Math.sin(a)*r);
+  scene.add(b.group);
+ });
+ updateRemaining();
+}
+
+function startMatch(){
+ resetBots();
+ health=100;
+ coins=0;
+ updateCoins();
+ $('hp').textContent='100';
+ player.position.set(0,0,0);
+ player.rotation.set(0,0,0);
+ yaw=0;
+ pitch=.2;
+ velocityY=0;
+ onGround=true;
+ fly=false;
+ playing=true;
+ $('menu').classList.add('hidden');
+ $('settings').classList.add('hidden');
+ $('admin').classList.add('hidden');
+ $('network').classList.add('hidden');
+ $('end').classList.add('hidden');
+ showGameUI();
+ selectSlot(0);
+ $('notice').textContent='Match started! Find crates!';
+ updateRemaining();
+}
+
+$('play').onclick=()=>{
+ online=false;
+ isHost=false;
+ startMatch();
+};
+
+$('again').onclick=startMatch;
+
+$('endMenu').onclick=()=>{
+ $('end').classList.add('hidden');
+ $('menu').classList.remove('hidden');
+};
+
+$('settingsOpen').onclick=()=>{
+ $('menu').classList.add('hidden');
+ $('settings').classList.remove('hidden');
+};
+
+$('settingsBack').onclick=()=>{
+ $('settings').classList.add('hidden');
+ $('menu').classList.remove('hidden');
+};
+
+$('fov').oninput=e=>{
+ camera.fov=+e.target.value;
+ camera.updateProjectionMatrix();
+ $('fovVal').textContent=e.target.value;
+};
+
+$('sens').oninput=e=>{
+ sensitivity=+e.target.value;
+ $('sensVal').textContent=sensitivity.toFixed(1);
+};
+
+// ========================================
+// WEAPON SYSTEM
+// ========================================
+
+function selectSlot(slot){
+ const type=weaponTypes[slot];
+ currentWeapon={
+  ...type,
+  rarity:rarity[0],
+  damage:rarity[0].damage
+ };
+ $('weaponName').textContent='Common '+type.name;
+ document.querySelectorAll('.weapon').forEach(b=>{
+  b.classList.toggle('selected',+b.dataset.slot===slot);
+ });
+ updateHeldWeapon();
+}
+
+function updateHeldWeapon(){
+ while(heldWeapon.children.length>0){
+  const child=heldWeapon.children[0];
+  heldWeapon.remove(child);
+  child.geometry?.dispose();
+  if(child.material!==undefined){
+   if(Array.isArray(child.material)){
+    child.material.forEach(m=>m.dispose());
+   }else child.material.dispose();
+  }
+ }
+
+ const color=currentWeapon.rarity.color;
+ const metal=material(color);
+ const dark=material(0x252b35);
+
+ if(currentWeapon.name==='Bow'){
+  const bow= new THREE.Mesh(
+   new THREE.TorusGeometry(.35,.045,8,20,Math.PI),
+   metal
+  );
+  bow.rotation.z=Math.PI/2;
+  heldWeapon.add(bow);
+  box(heldWeapon,.05,.85,.05,dark,0,0,0);
+ }else if(currentWeapon.name==='Arc Staff'){
+  box(heldWeapon,.13,1.1,.13,metal,0,0,0);
+  box(heldWeapon,.32,.22,.32,metal,0,.55,0);
+ }else{
+  box(heldWeapon,.22,.22,.85,metal,0,0,0);
+  box(heldWeapon,.12,.13,.35,dark,0,.02,-.48);
+  box(heldWeapon,.13,.3,.18,dark,0,-.2,.12);
+ }
+}
+
+document.querySelectorAll('.weapon').forEach(b=>{
+ b.onclick=()=>selectSlot(+b.dataset.slot);
+});
+
+function setHealth(v){
+ health=Math.max(0,Math.min(100,v));
+ if(god)health=100;
+ $('hp').textContent=health;
+ if(health<=0)finish(false);
+}
+
+function eliminateBot(bot,credited=true){
+ if(!bot.alive)return;
+ bot.alive=false;
+ scene.remove(bot.group);
+ if(credited){
+  coins+=10;
+  updateCoins();
+  $('notice').textContent='Elimination! +10 coins';
+ }
+ updateRemaining();
+}
+
+function damageBot(bot,amount,credited=true){
+ if(!bot.alive)return;
+ bot.hp-=oneHit?1000:amount;
+ if(bot.hp<=0)eliminateBot(bot,credited);
+}
+
+function nearestBot(maxRange){
+ let target=null;
+ let best=maxRange;
+ for(const b of bots){
+  if(!b.alive)continue;
+  const d=player.position.distanceTo(b.group.position);
+  if(d<best){
+   best=d;
+   target=b;
+  }
+ }
+ return target;
+}
+
+function fire(){
+ if(!playing)return;
+ const now=performance.now();
+ if(now-lastFire<360)return;
+ lastFire=now;
+
+ const target=nearestBot(currentWeapon.range);
+ if(!target){
+  $('notice').textContent='No bot in range';
+  return;
+ }
+
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(.13,8,8),
+  material(currentWeapon.rarity.color)
+ );
+ mesh.position.copy(player.position).add(new THREE.Vector3(0,1.8,0));
+
+ const dest=target.group.position.clone().add(new THREE.Vector3(0,1.5,0));
+ const dir=dest.sub(mesh.position).normalize();
+
+ scene.add(mesh);
+ shots.push({
+  mesh,
+  dir,
+  life:0,
+  target,
+  damage:currentWeapon.damage
+ });
+}
+
+$('attack').onpointerdown=e=>{
+ e.preventDefault();
+ fire();
+};
+
+// ========================================
+// CRATE SYSTEM
+// ========================================
+
+function interact(){
+ if(!playing)return;
+
+ const c=crates.find(c=>
+  !c.used&&c.group.position.distanceTo(player.position)<5
+ );
+
+ if(!c){
+  $('notice').textContent='Move closer to a crate';
+  return;
+ }
+
+ if(coins<50){
+  $('notice').textContent='You need 50 coins to open a crate!';
+  return;
+ }
+
+ coins-=50;
+ updateCoins();
+
+ c.used=true;
+ scene.remove(c.group);
+
+ const type=weaponTypes[
+  Math.floor(Math.random()*weaponTypes.length)
+ ];
+
+ currentWeapon={
+  ...type,
+  rarity:c.rarity,
+  damage:c.rarity.damage
+ };
+
+ $('weaponName').textContent=c.rarity.name+' '+type.name;
+ $('notice').textContent=c.rarity.name+' '+type.name+' collected!';
+ updateHeldWeapon();
+}
+
+$('interact').onpointerdown=e=>{
+ e.preventDefault();
+ interact();
+};
+
+// ========================================
+// MOBILE JOYSTICK
+// ========================================
+
+const joy=$('joy');
+const knob=$('knob');
+let joyId=null;
+
+function moveJoy(e){
+ const r=joy.getBoundingClientRect();
+ const cx=r.left+r.width/2;
+ const cy=r.top+r.height/2;
+ let dx=e.clientX-cx;
+ let dy=e.clientY-cy;
+ const len=Math.hypot(dx,dy);
+ const max=39;
+
+ if(len>max){
+  dx=dx/len*max;
+  dy=dy/len*max;
+ }
+
+ knob.style.transform=`translate(${dx}px,${dy}px)`;
+ moveX=dx/max;
+ moveY=dy/max;
+}
+
+joy.addEventListener('pointerdown',e=>{
+ e.preventDefault();
+ joyId=e.pointerId;
+ joy.setPointerCapture(e.pointerId);
+ moveJoy(e);
+});
+
+joy.addEventListener('pointermove',e=>{
+ if(e.pointerId===joyId)moveJoy(e);
+});
+
+function resetJoy(){
+ joyId=null;
+ moveX=0;
+ moveY=0;
+ knob.style.transform='translate(0,0)';
+}
+
+joy.addEventListener('pointerup',resetJoy);
+joy.addEventListener('pointercancel',resetJoy);
+
+// ========================================
+// CAMERA CONTROLS
+// ========================================
+
+let lookId=null;
+let lastX=0,lastY=0;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!playing||e.clientX<innerWidth*.45)return;
+ lookId=e.pointerId;
+ lastX=e.clientX;
+ lastY=e.clientY;
+ renderer.domElement.setPointerCapture(e.pointerId);
+});
+
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(e.pointerId!==lookId)return;
+
+ const dx=e.clientX-lastX;
+ const dy=e.clientY-lastY;
+
+ lastX=e.clientX;
+ lastY=e.clientY;
+
+ yaw-=dx*.006*sensitivity;
+ pitch=Math.max(-.25,Math.min(.9,pitch+dy*.004*sensitivity));
+});
+
+function stopLook(e){
+ if(e.pointerId===lookId)lookId=null;
+}
+
+renderer.domElement.addEventListener('pointerup',stopLook);
+renderer.domElement.addEventListener('pointercancel',stopLook);
+
+// ========================================
+// KEYBOARD CONTROLS
+// ========================================
+
+const keys={};
+
+addEventListener('keydown',e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(e.key===' ')jump();
+ if(e.key.toLowerCase()==='e')interact();
+ if(e.key.toLowerCase()==='f')fire();
+ if(['1','2','3','4'].includes(e.key)){
+  selectSlot(+e.key-1);
+ }
+});
+
+addEventListener('keyup',e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+
+function jump(){
+ if(!playing)return;
+ if(fly){
+  velocityY=7;
+  return;
+ }
+ if(onGround){
+  velocityY=8;
+  onGround=false;
+ }
+}
+
+$('jump').onpointerdown=e=>{
+ e.preventDefault();
+ jump();
+};
+
+// ========================================
+// BOT TARGETING AND BATTLES
+// ========================================
+
+function nearestEnemy(bot){
+ let target=null;
+ let best=55;
+
+ const pd=bot.group.position.distanceTo(player.position);
+ if(pd<best){
+  best=pd;
+  target={type:'player',object:player};
+ }
+
+ for(const other of bots){
+  if(other===bot||!other.alive)continue;
+  const d=bot.group.position.distanceTo(other.group.position);
+  if(d<best){
+   best=d;
+   target={type:'bot',object:other};
+  }
+ }
+
+ return target;
+}
+
+function botAttack(bot,target){
+ if(!target)return;
+ if(bot.cool>0)return;
+
+ bot.cool=1.3;
+
+ if(target.type==='player'){
+  setHealth(health-7);
+ }else{
+  damageBot(target.object,12,false);
+ }
+}
+
+// ========================================
+// MAIN GAME UPDATE
+// ========================================
+
+function update(dt){
+ if(!playing)return;
+
+ let f=0,s=0;
+
+ if(keys.w||keys.arrowup)f+=1;
+ if(keys.s||keys.arrowdown)f-=1;
+ if(keys.a||keys.arrowleft)s-=1;
+ if(keys.d||keys.arrowright)s+=1;
+
+ f-=moveY;
+ s+=moveX;
+
+ const len=Math.hypot(f,s);
+ if(len>1){
+  f/=len;
+  s/=len;
+ }
+
+ const speed=superSpeed?13:keys.shift?9:6;
+
+ const dx=-Math.sin(yaw)*f+Math.cos(yaw)*s;
+ const dz=-Math.cos(yaw)*f-Math.sin(yaw)*s;
+
+ player.position.x+=dx*speed*dt;
+ player.position.z+=dz*speed*dt;
+
+ player.position.x=Math.max(-63,Math.min(63,player.position.x));
+ player.position.z=Math.max(-63,Math.min(63,player.position.z));
+
+ if(len>.05)player.rotation.y=Math.atan2(dx,dz);
+
+ if(fly){
+  if(keys[' '])player.position.y+=8*dt;
+  if(keys.control)player.position.y-=8*dt;
+ }else if(player.position.y>0||!onGround){
+  velocityY-=19*dt;
+  player.position.y+=velocityY*dt;
+
+  if(player.position.y<=0){
+   player.position.y=0;
+   velocityY=0;
+   onGround=true;
+  }
+ }
+
+ // Bots choose nearby enemies and fight.
+ for(const b of bots){
+  if(!b.alive)continue;
+
+  b.cool-=dt;
+
+  const target=nearestEnemy(b);
+  if(!target)continue;
+
+  const delta=target.object.position.clone().sub(b.group.position);
+  const d=delta.length();
+
+  if(d>2.5){
+   delta.normalize();
+   b.group.position.addScaledVector(delta,2.3*dt);
+   b.group.rotation.y=Math.atan2(delta.x,delta.z);
+  }else{
+   botAttack(b,target);
+  }
+ }
+
+ // Player projectiles
+ for(let i=shots.length-1;i>=0;i--){
+  const p=shots[i];
+  p.life+=dt;
+  p.mesh.position.addScaledVector(p.dir,45*dt);
+
+  if(!p.target.alive){
+   scene.remove(p.mesh);
+   shots.splice(i,1);
+   continue;
+  }
+
+  const targetPosition=p.target.group.position.clone().add(
+   new THREE.Vector3(0,1.4,0)
+  );
+
+  if(p.mesh.position.distanceTo(targetPosition)<1.4){
+   damageBot(p.target,p.damage,true);
+   scene.remove(p.mesh);
+   shots.splice(i,1);
+  }else if(p.life>2.2){
+   scene.remove(p.mesh);
+   shots.splice(i,1);
+  }
+ }
+
+ const closeCrate=crates.some(c=>
+  !c.used&&c.group.position.distanceTo(player.position)<5
+ );
+
+ $('cratePrompt').classList.toggle('hidden',!closeCrate);
+
+ if(autoShoot&&nearestBot(currentWeapon.range))fire();
+
+ if(aimAssist){
+  const b=nearestBot(currentWeapon.range);
+  if(b){
+   const d=b.group.position.clone().sub(player.position);
+   yaw=Math.atan2(-d.x,-d.z);
+  }
+ }
+}
+
+// ========================================
+// ADMIN PANEL
+// ========================================
+
+const powers={
+ autoShoot:false,
+ aimAssist:false,
+ fly:false,
+ god:false,
+ oneHit:false,
+ superSpeed:false
+};
+
+const powerDefs=[
+ ['autoShoot','Auto-shoot nearby bots'],
+ ['aimAssist','Aim assist toward bots'],
+ ['fly','Fly mode'],
+ ['god','God mode'],
+ ['oneHit','One-hit bot defeats'],
+ ['superSpeed','Super speed']
+];
+
+function buildAdmin(){
+ $('adminToggles').innerHTML='';
+
+ for(const [key,label] of powerDefs){
+  const row=document.createElement('label');
+  row.className='toggle';
+
+  const text=document.createElement('span');
+  text.textContent=label;
+
+  const input=document.createElement('input');
+  input.type='checkbox';
+  input.checked=powers[key];
+
+  input.onchange=()=>{
+   powers[key]=input.checked;
+   if(key==='god')god=input.checked;
+   if(key==='fly')fly=input.checked;
+   if(key==='autoShoot')autoShoot=input.checked;
+   if(key==='aimAssist')aimAssist=input.checked;
+   if(key==='oneHit')oneHit=input.checked;
+   if(key==='superSpeed')superSpeed=input.checked;
+   if(key==='god'&&input.checked)setHealth(100);
+  };
+
+  row.append(text,input);
+  $('adminToggles').append(row);
+ }
+
+ $('adminList').innerHTML='';
+
+ bots.forEach(b=>{
+  const row=document.createElement('div');
+  row.className='adminrow';
+
+  const name=document.createElement('span');
+  name.textContent=b.name+' · '+(b.alive?'Active':'Eliminated');
+
+  const btn=document.createElement('button');
+  btn.textContent=b.alive?'ELIMINATE':'RESPAWN';
+
+  btn.onclick=()=>{
+   if(b.alive){
+    eliminateBot(b,false);
+   }else{
+    b.alive=true;
+    b.hp=100;
+    const a=Math.random()*Math.PI*2;
+    b.group.position.set(Math.cos(a)*35,0,Math.sin(a)*35);
+    scene.add(b.group);
+   }
+   buildAdmin();
+   updateRemaining();
+  };
+
+  row.append(name,btn);
+  $('adminList').append(row);
+ });
+}
+
+$('adminOpen').onclick=()=>{
+ $('menu').classList.add('hidden');
+ $('admin').classList.remove('hidden');
+ buildAdmin();
+};
+
+$('adminBack').onclick=()=>{
+ $('admin').classList.add('hidden');
+ $('menu').classList.remove('hidden');
+};
+
+
+// ========================================
+// BLOCKNITE 1.5 — PART 3
+// ONLINE MULTIPLAYER AND GAME LOOP
+// ========================================
+
+// PeerJS room connection
+function setNetworkStatus(message){
+ $('networkStatus').textContent=message;
+}
+
+function showNetwork(){
+ $('menu').classList.add('hidden');
+ $('network').classList.remove('hidden');
+}
+
+function makePeer(){
+ return new Promise((resolve,reject)=>{
+  if(typeof Peer==='undefined'){
+   reject(new Error('PeerJS could not load. Check your internet connection.'));
+   return;
+  }
+
+  const p=new Peer();
+
+  p.on('open',id=>resolve({peer:p,id}));
+  p.on('error',err=>reject(err));
+ });
+}
+
+function sendToAll(data){
+ connections.forEach(conn=>{
+  if(conn.open)conn.send(data);
+ });
+}
+
+function sendToHost(data){
+ if(hostConnection&&hostConnection.open){
+  hostConnection.send(data);
+ }
+}
+
+function handleRemoteMessage(conn,data){
+ if(!data||typeof data!=='object')return;
+
+ if(isHost){
+  if(data.type==='move'){
+   const remote=remotePlayers.get(conn.peer);
+   if(remote){
+    remote.x=Number(data.x)||0;
+    remote.z=Number(data.z)||0;
+    remote.yaw=Number(data.yaw)||0;
+   }
+  }
+
+  if(data.type==='attack'){
+   const remote=remotePlayers.get(conn.peer);
+   if(remote){
+    const target=nearestBot(35);
+    if(target)damageBot(target,18,true);
+   }
+  }
+
+  broadcastPlayers();
+ }else{
+  if(data.type==='state'){
+   applyRemoteState(data.players||[]);
+   if(Array.isArray(data.bots)){
+    data.bots.forEach((b,i)=>{
+     const local=bots[i];
+     if(!local)return;
+     local.alive=!!b.alive;
+     local.hp=Number(b.hp)||0;
+     local.group.visible=local.alive;
+     if(Number.isFinite(b.x)&&Number.isFinite(b.z)){
+      local.group.position.set(b.x,0,b.z);
+     }
+    });
+   }
+  }
+
+  if(data.type==='start'){
+   startMatch();
+   online=true;
+  }
+ }
+}
+
+function attachConnection(conn){
+ conn.on('open',()=>{
+  if(isHost){
+   if(remotePlayers.size>=9){
+    conn.send({type:'full'});
+    conn.close();
+    return;
+   }
+
+   connections.push(conn);
+   remotePlayers.set(conn.peer,{
+    id:conn.peer,
+    x:0,z:0,yaw:0
+   });
+
+   conn.send({type:'joined',roomCode});
+   $('notice').textContent='A player joined!';
+   broadcastPlayers();
+  }else{
+   hostConnection=conn;
+   setNetworkStatus('Connected to room!');
+   conn.send({type:'hello'});
+  }
+ });
+
+ conn.on('data',data=>handleRemoteMessage(conn,data));
+
+ conn.on('close',()=>{
+  connections=connections.filter(c=>c!==conn);
+  remotePlayers.delete(conn.peer);
+  if(hostConnection===conn)hostConnection=null;
+  if(isHost){
+   $('notice').textContent='A player left. A bot fills the slot.';
+   broadcastPlayers();
+  }
+ });
+
+ conn.on('error',err=>{
+  console.warn('Connection error:',err);
+ });
+}
+
+// Host creates a room
+$('host').onclick=async()=>{
+ showNetwork();
+ setNetworkStatus('Creating room...');
+ isHost=true;
+ online=true;
+ remotePlayers.clear();
+ connections=[];
+ try{
+  const result=await makePeer();
+  peer=result.peer;
+  roomCode=result.id;
+
+  peer.on('connection',conn=>attachConnection(conn));
+
+  $('roomCode').textContent='Your room code: '+roomCode;
+  $('roomInput').value=roomCode;
+  $('copyRoom').classList.remove('hidden');
+  setNetworkStatus('Room created. Waiting for players.');
+
+  startMatch();
+  online=true;
+ }catch(err){
+  isHost=false;
+  online=false;
+  setNetworkStatus('Could not create room: '+err.message);
+ }
+};
+
+// Join an existing room
+$('join').onclick=()=>{
+ showNetwork();
+ setNetworkStatus('Enter a room code to join.');
+ $('roomCode').textContent='';
+};
+
+$('connectRoom').onclick=async()=>{
+ const code=$('roomInput').value.trim();
+ if(!code){
+  setNetworkStatus('Enter a room code first.');
+  return;
+ }
+
+ setNetworkStatus('Connecting...');
+ isHost=false;
+ online=true;
+
+ try{
+  const result=await makePeer();
+  peer=result.peer;
+
+  const conn=peer.connect(code,{reliable:true});
+  hostConnection=conn;
+
+  conn.on('open',()=>{
+   setNetworkStatus('Connected! Waiting for match.');
+   conn.send({type:'hello'});
+  });
+
+  conn.on('data',data=>{
+   if(data.type==='joined'){
+    setNetworkStatus('Joined room '+code);
+    startMatch();
+    online=true;
+   }else if(data.type==='full'){
+    setNetworkStatus('This room is full.');
+    online=false;
+   }else{
+    handleRemoteMessage(conn,data);
+   }
+  });
+
+  conn.on('close',()=>{
+   setNetworkStatus('Connection lost.');
+   online=false;
+  });
+
+ }catch(err){
+  online=false;
+  setNetworkStatus('Connection failed: '+err.message);
+ }
+};
+
+$('copyRoom').onclick=()=>{
+ if(roomCode&&navigator.clipboard){
+  navigator.clipboard.writeText(roomCode);
+  setNetworkStatus('Room code copied!');
+ }else{
+  setNetworkStatus('Copy is unavailable in this browser.');
+ }
+};
+
+$('networkBack').onclick=()=>{
+ $('network').classList.add('hidden');
+ $('menu').classList.remove('hidden');
+};
+
+// Remote player visuals
+function applyRemoteState(players){
+ const seen=new Set();
+
+ players.forEach(data=>{
+  if(data.id===peer?.id)return;
+  seen.add(data.id);
+
+  let remote=remotePlayers.get(data.id);
+
+  if(!remote){
+   const group=makeCharacter(0xe6a33b);
+   scene.add(group);
+   remote={
+    group,
+    x:0,z:0,yaw:0
+   };
+   remotePlayers.set(data.id,remote);
+  }
+
+  remote.x=Number(data.x)||0;
+  remote.z=Number(data.z)||0;
+  remote.yaw=Number(data.yaw)||0;
+
+  if(remote.group){
+   remote.group.position.set(remote.x,0,remote.z);
+   remote.group.rotation.y=remote.yaw;
+  }
+ });
+
+ remotePlayers.forEach((remote,id)=>{
+  if(remote.group&&!seen.has(id)){
+   scene.remove(remote.group);
+   remotePlayers.delete(id);
+  }
+ });
+}
+
+function broadcastPlayers(){
+ if(!isHost)return;
+
+ const players=[];
+
+ remotePlayers.forEach((p,id)=>{
+  players.push({
+   id,
+   x:p.x,
+   z:p.z,
+   yaw:p.yaw
+  });
+ });
+
+ const botData=bots.map(b=>({
+  alive:b.alive,
+  hp:b.hp,
+  x:b.group.position.x,
+  z:b.group.position.z
+ }));
+
+ sendToAll({
+  type:'state',
+  players,
+  bots:botData
+ });
+}
+
+// Send player position to host
+let networkSendTimer=0;
+function updateNetwork(dt){
+ if(!online)return;
+
+ networkSendTimer+=dt;
+
+ if(networkSendTimer<.08)return;
+ networkSendTimer=0;
+
+ if(isHost){
+  broadcastPlayers();
+ }else if(hostConnection&&hostConnection.open){
+  hostConnection.send({
+   type:'move',
+   x:player.position.x,
+   z:player.position.z,
+   yaw:player.rotation.y
+  });
+ }
+}
+
+// Online attack message
+const originalFire=fire;
+fire=function(){
+ if(!playing)return;
+ originalFire();
+
+ if(online&&!isHost&&hostConnection&&hostConnection.open){
+  hostConnection.send({type:'attack'});
+ }
+};
+
+// Update remote player visuals
+function updateRemotePlayers(dt){
+ remotePlayers.forEach(remote=>{
+  if(!remote.group)return;
+
+  const target=new THREE.Vector3(remote.x,0,remote.z);
+  remote.group.position.lerp(target,Math.min(1,dt*12));
+  remote.group.rotation.y=remote.yaw;
+ });
+}
+
+// ========================================
+// CAMERA AND RENDER LOOP
+// ========================================
+
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ const dt=Math.min(clock.getDelta(),.04);
+
+ if(playing){
+  update(dt);
+  updateNetwork(dt);
+  updateRemotePlayers(dt);
+ }
+
+ const target=player.position.clone().add(
+  new THREE.Vector3(0,1.7,0)
+ );
+
+ const dist=8;
+
+ camera.position.set(
+  target.x+Math.sin(yaw)*Math.cos(pitch)*dist,
+  target.y+(Math.sin(pitch)+.25)*dist,
+  target.z+Math.cos(yaw)*Math.cos(pitch)*dist
+ );
+
+ camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+
+animate();
+
+// ========================================
+// WINDOW RESIZE
+// ========================================
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+// Initial HUD values
+updateCoins();
+updateRemaining();
+selectSlot(0);
+
+</script>
+</body>
+</html>
+

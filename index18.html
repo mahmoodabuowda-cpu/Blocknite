@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BLOCKNITE 1.7</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;color:white;font-family:Arial,sans-serif}
+button{border:0;border-radius:8px;padding:11px 16px;background:#1689e8;color:white;font-weight:bold;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.4}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.screen{position:fixed;inset:0;z-index:2}
+.hidden{display:none!important}
+#start{display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(130deg,#07152b99,#111827aa)}
+.logo{font-size:clamp(48px,10vw,100px);font-weight:1000;letter-spacing:5px;text-shadow:4px 5px #000}
+.subtitle{font-size:18px;color:#d8eaff;margin:12px}
+.big{font-size:22px;padding:18px 55px;background:#13a2ee}
+#loading{display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(140deg,#0d2445,#183f62,#102038)}
+.loadbar{width:min(420px,80vw);height:15px;background:#34465b;border-radius:20px;overflow:hidden;margin:20px auto}
+#loadfill{height:100%;width:0;background:#39d9ff}
+#lobby{background:linear-gradient(90deg,#091b2b99,#091b2b11 55%,#091b2b88);pointer-events:none}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;pointer-events:auto}
+#top button{background:#152c47dd;border:1px solid #ffffff33;font-size:12px;padding:12px}
+#top button.active{background:#087ed5}
+#brand{font-size:23px;font-weight:1000;margin-right:12px;text-shadow:2px 2px #000}
+#playerinfo{position:absolute;top:75px;left:15px;background:#081a2dcc;padding:12px;border-radius:10px;pointer-events:auto}
+#currency{position:absolute;top:75px;right:15px;background:#081a2dcc;padding:12px;border-radius:10px;pointer-events:auto}
+#panel{position:absolute;left:15px;bottom:15px;width:min(430px,94vw);max-height:55vh;overflow:auto;background:#081a2de8;border:1px solid #ffffff33;border-radius:14px;padding:15px;pointer-events:auto}
+#panel h2{margin:0 0 12px}
+#panel p{color:#c9d8e8}
+.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.item{background:#1b3552;border:1px solid #ffffff22;border-radius:10px;padding:10px}
+.item strong{display:block;margin-bottom:7px}
+.item small{color:#c5d5e5}
+#bottom{position:absolute;right:15px;bottom:15px;display:flex;gap:8px;pointer-events:auto}
+#bottom button{font-size:16px;padding:15px 22px}
+#gamehud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+.hudbox{background:#07182cdd;padding:10px 14px;border-radius:9px}
+#gamecontrols{position:absolute;bottom:20px;right:15px;display:flex;gap:10px;pointer-events:auto}
+#gamecontrols button{width:65px;height:65px;border-radius:50%;background:#123c66dd;border:2px solid #ffffff66}
+#joy{position:absolute;bottom:20px;left:20px;width:130px;height:130px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#ffffff99}
+#aimtip{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#07182cbb;padding:8px 13px;border-radius:8px;pointer-events:none}
+#admin{position:fixed;inset:5%;z-index:5;background:#07182cf5;border:2px solid #32c8ff;border-radius:15px;padding:18px;overflow:auto}
+#admin h2{color:#48d9ff}
+.adminrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.adminrow input{min-width:100px;padding:10px;border-radius:7px;border:0}
+#toast{position:fixed;z-index:9;top:18%;left:50%;transform:translateX(-50%);background:#07182cee;padding:12px 20px;border-radius:9px;display:none}
+#matchend{position:fixed;inset:0;z-index:4;background:#07182cee;display:flex;align-items:center;justify-content:center;text-align:center}
+@media(max-width:650px){#top{gap:4px}#top button{padding:9px 7px;font-size:10px}#brand{width:100%;font-size:20px}#panel{max-height:42vh}#bottom{bottom:155px}#currency{top:105px}}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="toast"></div>
+
+<div id="start" class="screen">
+ <div>
+  <div class="logo">BLOCKNITE</div>
+  <div class="subtitle">THE BLOCK BATTLE BEGINS</div>
+  <p>MINECRAFT × FORTNITE</p>
+  <button class="big" onclick="beginLoading()">START GAME</button>
+ </div>
+</div>
+
+<div id="loading" class="screen hidden">
+ <div>
+  <h1>ENTERING BLOCKNITE</h1>
+  <p id="loadtip">Preparing the island...</p>
+  <div class="loadbar"><div id="loadfill"></div></div>
+  <b id="loadpercent">0%</b>
+ </div>
+</div>
+
+<div id="lobby" class="screen hidden">
+ <div id="top">
+  <div id="brand">BLOCKNITE</div>
+  <button class="active" onclick="showTab('PLAY',this)">PLAY</button>
+  <button onclick="showTab('LOCKER',this)">LOCKER</button>
+  <button onclick="showTab('ITEM SHOP',this)">ITEM SHOP</button>
+  <button onclick="showTab('BATTLE PASS',this)">BATTLE PASS</button>
+  <button onclick="showTab('QUESTS',this)">QUESTS</button>
+  <button onclick="showTab('COMPETE',this)">COMPETE</button>
+  <button onclick="showTab('CAREER',this)">CAREER</button>
+  <button onclick="showTab('PROFILE',this)">PROFILE</button>
+  <button onclick="showTab('SETTINGS',this)">SETTINGS</button>
+  <button onclick="openAdmin()">ADMIN</button>
+ </div>
+ <div id="playerinfo">
+  <b id="username">Player</b><br>
+  <small>LEVEL <span id="level">1</span> · BLOCKNITE</small>
+ </div>
+ <div id="currency">🪙 <b id="coins">0</b> coins</div>
+ <div id="panel"></div>
+ <div id="bottom">
+  <button onclick="showTab('FRIENDS')">FRIENDS</button>
+  <button class="big" onclick="beginMatch()">PLAY!</button>
+ </div>
+</div>
+
+<div id="gamehud" class="hidden">
+ <div class="hudbox">❤️ <span id="health">100</span> &nbsp; 🛡️ <span id="shield">100</span></div>
+ <div class="hudbox">PLAYERS: <span id="players">10</span> &nbsp; 🪙 <span id="gamecoins">0</span></div>
+ <div class="hudbox" id="weaponname">BASIC BLASTER</div>
+</div>
+<div id="gamecontrols" class="hidden">
+ <button onclick="shoot()">FIRE</button>
+ <button onclick="jump()">JUMP</button>
+ <button onclick="interact()">USE</button>
+ <button onclick="switchWeapon()">SWAP</button>
+</div>
+<div id="joy" class="hidden"><div id="stick"></div></div>
+<div id="aimtip" class="hidden">WASD / joystick to move · drag to look · FIRE to eliminate bots</div>
+
+<div id="admin" class="hidden">
+ <button style="float:right" onclick="closeAdmin()">CLOSE ✕</button>
+ <h2>⚙ BLOCKNITE ADMIN PANEL</h2>
+ <p>Administrator controls for your local game.</p>
+ <h3>COIN MANAGEMENT</h3>
+ <div class="adminrow">
+  <button onclick="giveCoins(1000)">+1,000</button>
+  <button onclick="giveCoins(1000000)">+1 MILLION</button>
+  <button onclick="giveCoins(1000000000)">+1 BILLION</button>
+ </div>
+ <div class="adminrow">
+  <input id="customcoins" type="number" placeholder="Custom amount">
+  <button onclick="giveCoins(Number(document.getElementById('customcoins').value))">GIVE COINS</button>
+ </div>
+ <h3>GAME POWERS</h3>
+ <div class="adminrow">
+  <button onclick="togglePower('fly')">FLY: <span id="flystate">OFF</span></button>
+  <button onclick="togglePower('god')">GOD MODE: <span id="godstate">OFF</span></button>
+  <button onclick="togglePower('speed')">SUPER SPEED: <span id="speedstate">OFF</span></button>
+ </div>
+ <div class="adminrow">
+  <button onclick="togglePower('auto')">AUTO-SHOOT: <span id="autostate">OFF</span></button>
+  <button onclick="togglePower('aim')">AIM ASSIST: <span id="aimstate">OFF</span></button>
+  <button onclick="togglePower('onehit')">ONE-HIT BOTS: <span id="onehitstate">OFF</span></button>
+ </div>
+ <h3>BOT MANAGEMENT</h3>
+ <div class="adminrow">
+  <button onclick="spawnBots(3)">ADD 3 BOTS</button>
+  <button onclick="spawnBots(8)">ADD 8 BOTS</button>
+  <button onclick="removeBots()">REMOVE BOTS</button>
+  <button onclick="healPlayer()">RESTORE HEALTH</button>
+ </div>
+ <h3>PLAYER MANAGEMENT</h3>
+ <p>Local prototype: online bans and coin transfers require a server.</p>
+ <div class="adminrow">
+  <input id="targetname" placeholder="Player username">
+  <button onclick="toast('Online player management needs the Blocknite server.')">MANAGE PLAYER</button>
+ </div>
+</div>
+
+<div id="matchend" class="hidden">
+ <div>
+  <h1>MATCH COMPLETE</h1>
+  <p id="matchsummary">Good game!</p>
+  <button class="big" onclick="returnLobby()">RETURN TO LOBBY</button>
+ </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const saved=JSON.parse(localStorage.getItem('blocknite17')||'{}');
+let coins=saved.coins??0, level=saved.level??1, xp=saved.xp??0;
+let owned=saved.owned||['Block Hero'], equipped=saved.equipped||'Block Hero';
+let username=saved.username||'Player';
+let health=100,shield=100, inMatch=false,weapon=0, kills=0;
+let powers={fly:false,god:false,speed:false,auto:false,aim:false,onehit:false};
+const skins=[
+ {name:'Block Hero',price:0,color:0x2e9be8,rarity:'COMMON'},
+ {name:'Forest Knight',price:10000,color:0x278c4c,rarity:'RARE'},
+ {name:'Lava Warrior',price:10000,color:0xe54b22,rarity:'EPIC'},
+ {name:'Galaxy Block',price:10000,color:0x713ce8,rarity:'LEGENDARY'},
+ {name:'Golden Champion',price:10000,color:0xf5c542,rarity:'LEGENDARY'},
+ {name:'Ice Guardian',price:10000,color:0x7fe8ed,rarity:'EPIC'},
+ {name:'Shadow Agent',price:10000,color:0x333744,rarity:'RARE'}
+];
+const shop=[
+ {name:'Forest Knight',price:10000,type:'SKIN'},
+ {name:'Lava Warrior',price:10000,type:'SKIN'},
+ {name:'Galaxy Block',price:10000,type:'SKIN'},
+ {name:'Golden Champion',price:10000,type:'SKIN'},
+ {name:'Ice Guardian',price:10000,type:'SKIN'},
+ {name:'Shadow Agent',price:10000,type:'SKIN'},
+ {name:'Block Pickaxe',price:5000,type:'PICKAXE'},
+ {name:'Pixel Dance',price:2000,type:'EMOTE'},
+ {name:'Icon Groove',price:4000,type:'ICON EMOTE'}
+];
+function save(){
+ localStorage.setItem('blocknite17',JSON.stringify({coins,level,xp,owned,equipped,username}));
+ updateUI();
+}
+function updateUI(){
+ $('coins').textContent=coins.toLocaleString();
+ $('gamecoins').textContent=coins.toLocaleString();
+ $('level').textContent=level;
+ $('username').textContent=username;
+ $('health').textContent=health;
+ $('shield').textContent=shield;
+}
+function toast(s){
+ $('toast').textContent=s;$('toast').style.display='block';
+ clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2300);
+}
+window.toast=toast;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8cc9ed);
+scene.fog=new THREE.Fog(0x8cc9ed,35,110);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+camera.position.set(0,3,8);
+const renderer=new THREE.WebGLRenderer({canvas:$('scene'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x536b82,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(15,25,12);sun.castShadow=true;scene.add(sun);
+const mat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.8});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x52964c));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+function cube(x,y,z,sx,sy,sz,color){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+}
+for(let i=0;i<65;i++){
+ let x=(Math.random()-.5)*120,z=(Math.random()-.5)*120;
+ if(Math.abs(x)<7&&Math.abs(z)<7)continue;
+ cube(x,.8,z,.8,1.6,.8,0x76502d);
+ let leaves=cube(x,2.1,z,2.8,2.8,2.8,0x24823c);
+}
+for(let i=0;i<18;i++){
+ let x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;
+ cube(x,.5,z,2,1,2,0x777d85);
+}
+const water=new THREE.Mesh(new THREE.PlaneGeometry(180,25),mat(0x2389c6));
+water.rotation.x=-Math.PI/2;water.position.set(0,-.05,-65);scene.add(water);
+for(let i=0;i<4;i++)cube(0,1.5,-90+i*60,180,3,1,0x9a794d);
+
+const platform=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,.3,40),mat(0x253c59));
+platform.position.y=.15;scene.add(platform);
+const avatar=new THREE.Group();scene.add(avatar);
+const skinParts=[];
+function part(parent,x,y,z,sx,sy,sz,color){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));
+ m.position.set(x,y,z);m.castShadow=true;parent.add(m);skinParts.push(m);return m;
+}
+const body=part(avatar,0,1.65,0,.9,1.15,.48,0x2e9be8);
+part(avatar,0,2.55,0,.85,.85,.75,0xe8bd94);
+part(avatar,0,3.02,0,.9,.22,.8,0x38261c);
+part(avatar,-.2,2.63,.39,.1,.1,.06,0x171717);
+part(avatar,.2,2.63,.39,.1,.1,.06,0x171717);
+part(avatar,0,2.39,.4,.22,.05,.06,0x7a2828);
+part(avatar,-.58,1.65,0,.28,1.1,.3,0x2e9be8);
+part(avatar,.58,1.65,0,.28,1.1,.3,0x2e9be8);
+part(avatar,-.25,.62,0,.32,1.1,.38,0x263a58);
+part(avatar,.25,.62,0,.32,1.1,.38,0x263a58);
+function applySkin(){
+ const s=skins.find(x=>x.name===equipped)||skins[0];
+ body.material=mat(s.color);
+ skinParts[0].material=mat(s.color);
+}
+applySkin();
+const bots=[];
+function makeBot(x,z){
+ const g=new THREE.Group();
+ const b=new THREE.Mesh(new THREE.BoxGeometry(.8,1.3,.5),mat(0xe64a4a));b.position.y=1.4;g.add(b);
+ const h=new THREE.Mesh(new THREE.BoxGeometry(.7,.7,.7),mat(0xd7a47a));h.position.y=2.4;g.add(h);
+ g.position.set(x,0,z);scene.add(g);
+ bots.push({group:g,hp:100,alive:true,walk:Math.random()*6});
+}
+for(let i=0;i<8;i++)makeBot((Math.random()-.5)*35,(Math.random()-.5)*35);
+const cars=[];
+for(let i=0;i<3;i++){
+ let c=new THREE.Group();
+ const base=new THREE.Mesh(new THREE.BoxGeometry(3,.8,1.7),mat([0xe53d3d,0x2878ce,0xe5bd30][i]));
+ base.position.y=.7;c.add(base);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,1.4),mat(0x344b62));top.position.y=1.4;c.add(top);
+ c.position.set(-12+i*12,0,9);scene.add(c);cars.push(c);
+}
+let player={x:0,z:0,y:0,rot:0,vy:0};
+let keys={}, joyX=0,joyY=0,dragging=false,lastX=0;
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')jump();});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+$('scene').addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;});
+window.addEventListener('pointerup',()=>dragging=false);
+window.addEventListener('pointermove',e=>{
+ if(dragging&&inMatch){player.rot-=(e.clientX-lastX)*.005;lastX=e.clientX;}
+});
+const joy=$('joy'),stick=$('stick');
+let joyPointer=null;
+joy.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);moveJoy(e);});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)moveJoy(e);});
+joy.addEventListener('pointerup',()=>{joyPointer=null;joyX=joyY=0;stick.style.left='39px';stick.style.top='39px';});
+function moveJoy(e){
+ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),max=42;
+ if(l>max){dx=dx/l*max;dy=dy/l*max;}
+ joyX=dx/max;joyY=dy/max;
+ stick.style.left=(39+dx)+'px';stick.style.top=(39+dy)+'px';
+}
+function animate(){
+ requestAnimationFrame(animate);
+ const t=performance.now()*.001;
+ if(inMatch){
+  let forward=(keys.w?1:0)-(keys.s?1:0)-joyY;
+  let side=(keys.d?1:0)-(keys.a?1:0)+joyX;
+  let speed=powers.speed?.23:.13;
+  player.x+= (Math.sin(player.rot)*forward+Math.cos(player.rot)*side)*speed;
+  player.z+= (Math.cos(player.rot)*forward-Math.sin(player.rot)*side)*speed;
+  player.x=Math.max(-75,Math.min(75,player.x));
+  player.z=Math.max(-75,Math.min(75,player.z));
+  player.y+=player.vy;player.vy-=.012;
+  if(player.y<0){player.y=0;player.vy=0;}
+  avatar.position.set(player.x,player.y,player.z);avatar.rotation.y=player.rot;
+  camera.position.set(player.x-Math.sin(player.rot)*7,player.y+4,player.z-Math.cos(player.rot)*7);
+  camera.lookAt(player.x,player.y+1.5,player.z);
+  bots.forEach((b,i)=>{
+   if(!b.alive)return;
+   let dx=player.x-b.group.position.x,dz=player.z-b.group.position.z,d=Math.hypot(dx,dz);
+   b.group.position.x+=Math.sin(t+i)*.012;
+   b.group.position.z+=Math.cos(t+i)*.012;
+   if(d<2.5&&!powers.god&&Math.random()<.006){health=Math.max(0,health-3);updateUI();if(!health)finishMatch();}
+  });
+  if(powers.auto&&Math.random()<.04)shoot();
+ }else{
+  avatar.position.set(0,0,0);avatar.rotation.y=Math.sin(t*.4)*.35;
+  camera.position.set(Math.sin(t*.12)*.5,3.2,8);
+  camera.lookAt(0,1.5,0);
+ }
+ platform.rotation.y+=.003;
+ renderer.render(scene,camera);
+}
+animate();
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+});
+function beginLoading(){
+ $('start').classList.add('hidden');$('loading').classList.remove('hidden');
+ let p=0;const tips=['Preparing the island...','Loading your outfit...','Getting the lobby ready...','Almost ready...'];
+ const timer=setInterval(()=>{
+  p+=4;$('loadfill').style.width=p+'%';$('loadpercent').textContent=p+'%';
+  $('loadtip').textContent=tips[Math.min(3,Math.floor(p/28))];
+  if(p>=100){clearInterval(timer);$('loading').classList.add('hidden');enterLobby();}
+ },65);
+}
+window.beginLoading=beginLoading;
+function enterLobby(){
+ inMatch=false;
+ $('lobby').classList.remove('hidden');
+ $('gamehud').classList.add('hidden');$('joy').classList.add('hidden');
+ $('gamecontrols').classList.add('hidden');$('aimtip').classList.add('hidden');
+ showTab('PLAY');
+}
+function showTab(tab,btn){
+ document.querySelectorAll('#top button').forEach(b=>b.classList.remove('active'));
+ if(btn)btn.classList.add('active');
+ const p=$('panel');
+ if(tab==='PLAY')p.innerHTML=`<h2>WELCOME TO BLOCKNITE</h2><p>Your outfit: <b>${equipped}</b></p><p>Ready to enter the island? Press PLAY!</p><p>Eliminations reward you with 10 coins each.</p><button onclick="beginMatch()">ENTER MATCH</button>`;
+ if(tab==='LOCKER')renderLocker();
+ if(tab==='ITEM SHOP')renderShop();
+ if(tab==='BATTLE PASS')p.innerHTML=`<h2>BLOCKNITE BATTLE PASS</h2><p>Earn XP by playing matches and eliminating bots.</p><h3>LEVEL ${level}</h3><p>XP: ${xp}/100</p><button onclick="toast('Play matches to earn XP!')">VIEW REWARDS</button>`;
+ if(tab==='QUESTS')p.innerHTML=`<h2>QUESTS</h2><div class="item"><b>First Elimination</b><p>Eliminate one bot.</p><small>Reward: 100 XP</small></div><div class="item"><b>Island Explorer</b><p>Play a match.</p><small>Reward: 50 XP</small></div>`;
+ if(tab==='COMPETE')p.innerHTML=`<h2>COMPETE</h2><p>Competitive events will be added in a future update.</p>`;
+ if(tab==='CAREER')p.innerHTML=`<h2>CAREER</h2><p>Eliminations: ${saved.kills||0}</p><p>Level: ${level}</p><p>XP: ${xp}</p>`;
+ if(tab==='PROFILE')p.innerHTML=`<h2>PROFILE</h2><p>Username: ${username}</p><button onclick="changeName()">CHANGE USERNAME</button>`;
+ if(tab==='SETTINGS')p.innerHTML=`<h2>SETTINGS</h2><p>Graphics: 3D</p><p>Controls: WASD / joystick / camera drag</p><button onclick="toast('Settings saved!')">SAVE SETTINGS</button>`;
+ if(tab==='FRIENDS')p.innerHTML=`<h2>FRIENDS</h2><p>Friends list will connect when the online server is added.</p><button onclick="toast('Online invites need the multiplayer server.')">INVITE FRIEND</button>`;
+}
+window.showTab=showTab;
+function renderLocker(){
+ $('panel').innerHTML='<h2>LOCKER</h2><p>Choose your outfit. Your lobby character updates immediately.</p><div class="items">'+skins.map(s=>`<div class="item"><strong>${s.name}</strong><small>${s.rarity}</small><p>${owned.includes(s.name)?(equipped===s.name?'EQUIPPED':'OWNED'):'NOT OWNED'}</p>${owned.includes(s.name)?`<button onclick="equipSkin('${s.name}')">EQUIP</button>`:`<button disabled>BUY IN SHOP</button>`}</div>`).join('')+'</div>';
+}
+function renderShop(){
+ $('panel').innerHTML='<h2>ITEM SHOP</h2><p>Purchase cosmetics with Blocknite coins.</p><div class="items">'+shop.map((s,i)=>`<div class="item"><strong>${s.name}</strong><small>${s.type}</small><p>🪙 ${s.price.toLocaleString()}</p><button onclick="buyItem(${i})">${owned.includes(s.name)?'OWNED':'PURCHASE'}</button></div>`).join('')+'</div>';
+}
+window.equipSkin=name=>{
+ if(!owned.includes(name))return;
+ equipped=name;applySkin();save();renderLocker();toast('Outfit equipped!');
+};
+window.buyItem=i=>{
+ const s=shop[i];if(owned.includes(s.name)){toast('Already owned!');return;}
+ if(coins<s.price){toast('Not enough coins!');return;}
+ coins-=s.price;owned.push(s.name);save();renderShop();toast('Purchase successful!');
+};
+window.changeName=()=>{
+ let n=prompt('Enter your username:',username);
+ if(n&&n.trim()){username=n.trim().slice(0,18);save();showTab('PROFILE');}
+};
+function beginMatch(){
+ $('lobby').classList.add('hidden');$('gamehud').classList.remove('hidden');
+ $('joy').classList.remove('hidden');$('gamecontrols').classList.remove('hidden');$('aimtip').classList.remove('hidden');
+ inMatch=true;health=100;shield=100;kills=0;player.x=0;player.z=0;player.y=0;player.rot=0;
+ bots.forEach(b=>{b.alive=true;b.hp=100;b.group.visible=true;b.group.position.set((Math.random()-.5)*35,0,(Math.random()-.5)*35);});
+ $('players').textContent=10;updateUI();
+ toast('Match started! Eliminate bots to earn coins.');
+}
+window.beginMatch=beginMatch;
+window.shoot=()=>{
+ if(!inMatch)return;
+ let target=null,dist=Infinity;
+ bots.forEach(b=>{
+  if(!b.alive)return;
+  let d=Math.hypot(b.group.position.x-player.x,b.group.position.z-player.z);
+  if(d<dist){dist=d;target=b;}
+ });
+ if(target&&dist<16){
+  target.hp-=powers.onehit?100:50;
+  if(target.hp<=0){target.alive=false;target.group.visible=false;kills++;coins+=10;xp+=20;
+   if(xp>=100){xp-=100;level++;toast('LEVEL UP!');}
+   save();$('players').textContent=Math.max(1,10-kills);
+   toast('BOT ELIMINATED! +10 COINS');
+  }
+ }else toast('No bot in range!');
+};
+window.jump=()=>{if(inMatch&&player.y<=.01)player.vy=.22;};
+window.switchWeapon=()=>{weapon=(weapon+1)%3;$('weaponname').textContent=['BASIC BLASTER','BLOCK RIFLE','PIXEL SHOT'][weapon];};
+window.interact=()=>toast('No nearby item to interact with.');
+function finishMatch(){
+ if(powers.god){health=100;return;}
+ $('matchend').classList.remove('hidden');$('matchsummary').textContent=`You eliminated ${kills} bots and earned ${kills*10} coins.`;
+}
+function returnLobby(){
+ $('matchend').classList.add('hidden');inMatch=false;
+ $('gamehud').classList.add('hidden');$('joy').classList.add('hidden');
+ $('gamecontrols').classList.add('hidden');$('aimtip').classList.add('hidden');
+ save();enterLobby();
+}
+window.returnLobby=returnLobby;
+function openAdmin(){$('admin').classList.remove('hidden');}
+function closeAdmin(){$('admin').classList.add('hidden');}
+window.openAdmin=openAdmin;window.closeAdmin=closeAdmin;
+window.giveCoins=n=>{
+ if(!Number.isFinite(n)||n<=0){toast('Enter a valid coin amount.');return;}
+ coins=Math.min(999999999999,coins+Math.floor(n));save();toast('Coins granted!');
+};
+window.togglePower=name=>{
+ powers[name]=!powers[name];
+ const labels={fly:'flystate',god:'godstate',speed:'speedstate',auto:'autostate',aim:'aimstate',onehit:'onehitstate'};
+ $(labels[name]).textContent=powers[name]?'ON':'OFF';
+ toast(name.toUpperCase()+' '+(powers[name]?'ENABLED':'DISABLED'));
+};
+window.spawnBots=n=>{for(let i=0;i<n;i++)makeBot(player.x+(Math.random()-.5)*25,player.z+(Math.random()-.5)*25);toast(n+' bots added.');};
+window.removeBots=()=>{bots.forEach(b=>{b.alive=false;b.group.visible=false;});toast('Bots removed.');};
+window.healPlayer=()=>{health=100;shield=100;updateUI();toast('Health restored!');};
+updateUI();
+enterLobby();
+</script>
+</body>
+</html>

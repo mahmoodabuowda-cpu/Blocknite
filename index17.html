@@ -1,0 +1,584 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Blocknite 1.7</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101d32;color:white;font-family:Arial}
+button{border:0;border-radius:10px;padding:12px;background:#1687ff;color:white;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4}
+#game{position:fixed;inset:0}
+#menu{position:fixed;inset:0;z-index:5;background:linear-gradient(130deg,#102e50,#101522);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
+.panel{width:min(540px,100%);max-height:94vh;overflow:auto;background:#192b42ee;border:1px solid #527394;border-radius:18px;padding:20px;text-align:center}
+h1{font-size:38px;color:#65c4ff;margin:0}
+h2{color:#8edaff}
+.small{color:#b9c9d9;font-size:13px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:15px 0}
+.tabs button{flex:1;min-width:90px;background:#314b68}
+.tabs button.active{background:#1687ff}
+.page{display:none;text-align:left}
+.page.active{display:block}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px;margin:8px 0;background:#263e59;border-radius:10px}
+.item button{min-width:90px}
+#hud{position:fixed;z-index:2;top:10px;left:10px;right:10px;display:none;pointer-events:none}
+#stats{display:flex;gap:6px;flex-wrap:wrap}
+.stat{background:#142438dd;border:1px solid #ffffff44;padding:8px;border-radius:8px;font-size:13px}
+#controls{position:fixed;inset:0;z-index:3;display:none;pointer-events:none}
+#stick{position:absolute;left:18px;bottom:20px;width:125px;height:125px;border-radius:50%;background:#ffffff25;border:2px solid #ffffff77;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#ffffffaa;left:36px;top:36px}
+#buttons{position:absolute;right:12px;bottom:20px;display:grid;grid-template-columns:repeat(2,70px);gap:7px;pointer-events:auto}
+#buttons button{height:57px;padding:4px;background:#164e80dd;border:1px solid #ffffff66;touch-action:manipulation}
+#leave{position:fixed;z-index:4;right:10px;top:10px;display:none}
+#message{margin-top:7px;text-shadow:1px 2px 3px #000}
+#admin{display:none;position:fixed;z-index:7;right:10px;top:65px;width:230px;background:#172b43ee;border:1px solid #7da8d0;border-radius:12px;padding:12px}
+#admin label{display:block;padding:7px;font-size:13px}
+#notice{position:fixed;bottom:4px;left:0;right:0;text-align:center;color:#ffffff99;font-size:11px;pointer-events:none}
+#toast{position:fixed;z-index:9;top:22%;left:50%;transform:translateX(-50%);background:#142b44;padding:12px 18px;border-radius:12px;display:none;text-align:center}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="menu">
+ <div class="panel">
+  <h1>BLOCKNITE</h1>
+  <div>VERSION 1.7 — SKY LOBBY UPDATE</div>
+  <p class="small">Explore • Drive • Collect • Customize</p>
+  <div class="tabs">
+   <button class="active" data-page="play">PLAY</button>
+   <button data-page="locker">LOCKER</button>
+   <button data-page="shop">ITEM SHOP</button>
+   <button data-page="friends">SOCIAL</button>
+   <button data-page="quests">QUESTS</button>
+   <button data-page="settings">SETTINGS</button>
+   <button data-page="admin">ADMIN</button>
+  </div>
+
+  <section class="page active" id="play">
+   <h2>Welcome to Blocknite</h2>
+   <p>Explore your floating lobby and visit the island below.</p>
+   <div class="item"><span>🪙 Your coins</span><b id="menuCoins">0</b></div>
+   <button style="width:100%" id="playBtn">ENTER THE WORLD</button>
+   <p class="small">This version is a local single-player build.</p>
+  </section>
+
+  <section class="page" id="locker">
+   <h2>Your Locker</h2>
+   <div class="item"><span>Hybrid skin</span><b>Equipped</b></div>
+   <div class="item"><span>Default pickaxe style</span><b>Owned</b></div>
+   <div class="item"><span>Dance emote</span><button id="danceBtn">USE</button></div>
+   <p class="small">Cosmetics bought in the shop are saved on this device.</p>
+  </section>
+
+  <section class="page" id="shop">
+   <h2>Item Shop</h2>
+   <div class="item"><span>Character skin</span><span>10,000 coins</span><button data-buy="skin">BUY</button></div>
+   <div class="item"><span>Pickaxe cosmetic</span><span>5,000 coins</span><button data-buy="pickaxe">BUY</button></div>
+   <div class="item"><span>Normal emote</span><span>2,000 coins</span><button data-buy="emote">BUY</button></div>
+   <div class="item"><span>Icon emote</span><span>4,000 coins</span><button data-buy="icon">BUY</button></div>
+   <p class="small">Coin purchases only. Real-money purchases are not available.</p>
+  </section>
+
+  <section class="page" id="friends">
+   <h2>Social</h2>
+   <p>Friends interface preview</p>
+   <div class="item"><span>Friends list</span><b>Coming later</b></div>
+   <div class="item"><span>Invitations</span><b>Coming later</b></div>
+   <p class="small">Online friends and invitations need a multiplayer service.</p>
+  </section>
+
+  <section class="page" id="quests">
+   <h2>Quests</h2>
+   <div class="item"><span>Explore the floating lobby</span><b>0/1</b></div>
+   <div class="item"><span>Drive a car</span><b>0/1</b></div>
+   <div class="item"><span>Collect 5 coins</span><b>0/5</b></div>
+  </section>
+
+  <section class="page" id="settings">
+   <h2>Settings</h2>
+   <div class="item"><span>Movement speed</span><input id="speedSetting" type="range" min="4" max="16" value="9"></div>
+   <div class="item"><span>Camera sensitivity</span><input id="sensitivity" type="range" min="1" max="10" value="5"></div>
+   <button id="resetBtn" style="width:100%">RESET LOCAL PROGRESS</button>
+  </section>
+
+  <section class="page" id="admin">
+   <h2>Admin Panel</h2>
+   <p class="small">Local sandbox controls</p>
+   <div class="item"><span>Fly mode</span><input id="flyToggle" type="checkbox"></div>
+   <div class="item"><span>Super speed</span><input id="speedToggle" type="checkbox"></div>
+   <div class="item"><span>Free movement</span><input id="freeToggle" type="checkbox"></div>
+   <button id="addCoins" style="width:100%">ADD 500 TEST COINS</button>
+   <button id="spawnCar" style="width:100%;margin-top:8px">SPAWN CAR</button>
+   <p class="small">These controls only affect your local game.</p>
+  </section>
+ </div>
+</div>
+
+<div id="hud">
+ <div id="stats">
+  <div class="stat">❤️ <span id="health">100</span></div>
+  <div class="stat">🛡️ <span id="shield">100</span></div>
+  <div class="stat">🪙 <span id="coins">0</span></div>
+  <div class="stat">🚗 <span id="carStatus">On foot</span></div>
+ </div>
+ <div id="message">Welcome to Blocknite!</div>
+</div>
+<button id="leave">MENU</button>
+
+<div id="controls">
+ <div id="stick"><div id="knob"></div></div>
+ <div id="buttons">
+  <button id="jump">JUMP</button>
+  <button id="interact">INTERACT</button>
+  <button id="collect">COLLECT</button>
+  <button id="exitCar">EXIT CAR</button>
+ </div>
+</div>
+
+<div id="admin">
+ <b>ADMIN CONTROLS</b>
+ <label><input id="flyGame" type="checkbox"> Fly</label>
+ <label><input id="fastGame" type="checkbox"> Super speed</label>
+ <button id="adminMenu" style="width:100%">OPEN ADMIN MENU</button>
+</div>
+<div id="toast"></div>
+<div id="notice">WASD to move • Drag to look • E to interact • Space to jump • C to enter/exit car</div>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+const $=id=>document.getElementById(id);
+const saveKey="blocknite17save";
+let saved={coins:0,owned:[],equipped:[]};
+try{saved={...saved,...JSON.parse(localStorage.getItem(saveKey)||"{}")}}catch(e){}
+let coins=saved.coins||0;
+let scene,camera,renderer,clock;
+let player,car,driving=false;
+let cars=[],collectibles=[];
+let yaw=0,pitch=.25;
+let keys={};
+let stickX=0,stickZ=0;
+let fly=false,fast=false,free=false;
+let speed=9,moveY=0,verticalVelocity=0;
+let health=100,shield=100;
+let onPlatform=true;
+let cameraTouch=null;
+let toastTimer;
+const owned=saved.owned||[];
+const materials={};
+
+function save(){
+ localStorage.setItem(saveKey,JSON.stringify({coins,owned}));
+ updateUI();
+}
+function updateUI(){
+ $("coins").textContent=coins;
+ $("menuCoins").textContent=coins;
+ $("health").textContent=health;
+ $("shield").textContent=shield;
+ $("carStatus").textContent=driving?"Driving":"On foot";
+}
+function say(t){
+ $("message").textContent=t;
+ $("toast").textContent=t;
+ $("toast").style.display="block";
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$("toast").style.display="none",1900);
+}
+function mat(color,roughness=.8){
+ return new THREE.MeshStandardMaterial({color,roughness});
+}
+function box(parent,w,h,d,color,x,y,z){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ return m;
+}
+function cylinder(parent,r1,r2,h,color,x,y,z,segments=12){
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),mat(color));
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
+}
+
+function makeCharacter(){
+ const g=new THREE.Group();
+ const skin=mat(0xe8b18b),hair=mat(0x302016);
+ const leftClothes=mat(0x2873c9),rightClothes=mat(0x2c8b52);
+ const pants=mat(0x263d65),boots=mat(0x20232b);
+ const white=mat(0xffffff),black=mat(0x171717);
+ // Tall body: 6-foot-inspired proportions
+ box(g,.43,1.2,.48,0x2873c9,-.22,1.75,0);
+ box(g,.43,1.2,.48,0x2c8b52,.22,1.75,0);
+ // Pixel squares on Minecraft half
+ box(g,.12,.12,.025,0x72c6ef,.12,2.03,-.255);
+ box(g,.12,.12,.025,0x174c79,.31,1.77,-.255);
+ box(g,.12,.12,.025,0x72c6ef,.12,1.51,-.255);
+ // Legs
+ box(g,.32,1.02,.34,0x263d65,-.22,.55,0);
+ box(g,.32,1.02,.34,0x263d65,.22,.55,0);
+ box(g,.35,.2,.45,0x20232b,-.22,.12,-.03);
+ box(g,.35,.2,.45,0x20232b,.22,.12,-.03);
+ // Arms
+ box(g,.3,1.02,.32,0x2873c9,-.59,1.77,0);
+ box(g,.3,1.02,.32,0x2c8b52,.59,1.77,0);
+ box(g,.24,.22,.26,0xe8b18b,-.59,1.18,0);
+ box(g,.24,.22,.26,0xe8b18b,.59,1.18,0);
+ // Neck and split head
+ box(g,.28,.22,.28,0xe8b18b,0,2.48,0);
+ box(g,.38,.7,.65,0xe8b18b,-.19,2.9,0);
+ box(g,.38,.7,.65,0xe8b18b,.19,2.9,0);
+ // Hair cap: rounded on one side, square on the other
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.4,16,12,0,Math.PI*2,0,Math.PI*.58),hair);
+ cap.position.set(-.1,3.16,0);g.add(cap);
+ box(g,.4,.2,.7,0x302016,.19,3.25,0);
+ box(g,.65,.3,.18,0x302016,0,2.76,.34);
+ // Eyes, brows and mouth
+ for(const side of [-1,1]){
+  box(g,.13,.13,.035,0xffffff,side*.16,2.96,-.34);
+  box(g,.055,.08,.025,0x171717,side*.16,2.96,-.365);
+  box(g,.17,.04,.035,0x302016,side*.16,3.09,-.35);
+ }
+ box(g,.17,.045,.025,0x813d37,0,2.72,-.35);
+ g.userData.hybrid=true;
+ return g;
+}
+
+function makeWorld(){
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x83c9ed);
+ scene.fog=new THREE.Fog(0x83c9ed,100,220);
+ camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,300);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=true;
+ $("game").appendChild(renderer.domElement);
+ clock=new THREE.Clock();
+
+ scene.add(new THREE.HemisphereLight(0xffffff,0x60764b,2));
+ const sun=new THREE.DirectionalLight(0xffffff,2);
+ sun.position.set(20,40,10);sun.castShadow=true;scene.add(sun);
+
+ // Water
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat(0x2589c4));
+ water.rotation.x=-Math.PI/2;water.position.y=-5;scene.add(water);
+
+ // Main island
+ const ground=new THREE.Mesh(new THREE.BoxGeometry(100,3,100),mat(0x55a84b));
+ ground.position.set(0,-1.5,0);ground.receiveShadow=true;scene.add(ground);
+
+ // Floating lobby platform high above island
+ const floatBase=new THREE.Mesh(new THREE.BoxGeometry(32,2,25),mat(0x586b83));
+ floatBase.position.set(0,24,0);scene.add(floatBase);
+ const floatTop=new THREE.Mesh(new THREE.BoxGeometry(31,.3,24),mat(0x8ba5bc));
+ floatTop.position.set(0,25.15,0);scene.add(floatTop);
+ // Glowing support columns
+ for(const x of [-12,12])for(const z of [-9,9]){
+  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.5,.8,23,8),mat(0x37c9ff));
+  pillar.position.set(x,12,z);scene.add(pillar);
+ }
+ // Lobby decorations
+ for(let i=0;i<5;i++){
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.5,.55,8),mat([0x999999,0x32b65c,0x328bff,0xb34cff,0xffbd35][i]));
+  p.position.set((i-2)*5,25.7,-5);scene.add(p);
+  const cube=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5),mat([0x999999,0x32b65c,0x328bff,0xb34cff,0xffbd35][i]));
+  cube.position.set((i-2)*5,26.7,-5);scene.add(cube);
+ }
+ // Trees on island
+ for(let i=0;i<45;i++){
+  const x=Math.random()*86-43,z=Math.random()*86-43;
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2,7),mat(0x754324));
+  trunk.position.set(x,1,z);scene.add(trunk);
+  const leaves=new THREE.Mesh(new THREE.ConeGeometry(1.6,3.5,7),mat(0x176c35));
+  leaves.position.set(x,3,z);scene.add(leaves);
+ }
+ // Rocks
+ for(let i=0;i<20;i++){
+  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()),mat(0x777d82));
+  rock.position.set(Math.random()*84-42,.5,Math.random()*84-42);scene.add(rock);
+ }
+ // Landing pad
+ const pad=new THREE.Mesh(new THREE.CylinderGeometry(3,3,.35,32),mat(0x35caff));
+ pad.position.set(0,.3,0);scene.add(pad);
+
+ // Coin collectibles
+ collectibles=[];
+ for(let i=0;i<12;i++){
+  const coin=new THREE.Mesh(new THREE.TorusGeometry(.45,.13,8,20),new THREE.MeshStandardMaterial({color:0xffd23f,emissive:0x664400}));
+  coin.position.set(Math.random()*60-30,1.5,Math.random()*60-30);
+  scene.add(coin);collectibles.push(coin);
+ }
+ // Cars
+ cars=[];
+ makeCar(-8,0,5);
+ makeCar(8,0,5);
+}
+
+function makeCar(x,y,z){
+ const g=new THREE.Group();
+ box(g,2.5,.7,4,0xd63b3b,0,.8,0);
+ box(g,1.8,.8,1.8,0x9edfff,0,1.45,-.1);
+ for(const side of [-1,1])for(const front of [-1,1]){
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,12),mat(0x171717));
+  wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.25,.48,front*1.25);g.add(wheel);
+ }
+ g.position.set(x,y,z);scene.add(g);
+ cars.push(g);return g;
+}
+
+function start(){
+ $("menu").style.display="none";
+ $("hud").style.display="block";
+ $("controls").style.display="block";
+ $("leave").style.display="block";
+ if(!$("game").children.length)makeWorld();
+ if(!player){
+  player=makeCharacter();scene.add(player);
+ }
+ player.position.set(0,25.5,8);
+ onPlatform=true;
+ say("Welcome to the floating lobby!");
+ updateUI();
+}
+function menu(){
+ $("menu").style.display="flex";
+ $("hud").style.display="none";
+ $("controls").style.display="none";
+ $("leave").style.display="none";
+ $("admin").style.display="none";
+ driving=false;
+ updateUI();
+}
+
+function movement(dt){
+ let x=stickX,z=stickZ;
+ if(keys.KeyW||keys.ArrowUp)z-=1;
+ if(keys.KeyS||keys.ArrowDown)z+=1;
+ if(keys.KeyA||keys.ArrowLeft)x-=1;
+ if(keys.KeyD||keys.ArrowRight)x+=1;
+ const len=Math.hypot(x,z);
+ if(len>1){x/=len;z/=len;}
+ const wx=x*Math.cos(yaw)+z*Math.sin(yaw);
+ const wz=-x*Math.sin(yaw)+z*Math.cos(yaw);
+ let currentSpeed=Number($("speedSetting").value)||9;
+ if(fast||$("fastGame").checked)currentSpeed*=1.8;
+ if(driving&&car){
+  car.position.x+=wx*currentSpeed*dt;
+  car.position.z+=wz*currentSpeed*dt;
+  if(Math.abs(wx)+Math.abs(wz)>.01)car.rotation.y=Math.atan2(wx,wz);
+  player.position.copy(car.position);
+  player.position.y=car.position.y+.2;
+ }else if(player){
+  player.position.x+=wx*currentSpeed*dt;
+  player.position.z+=wz*currentSpeed*dt;
+  if(Math.abs(wx)+Math.abs(wz)>.01)player.rotation.y=Math.atan2(wx,wz);
+  if(fly||$("flyGame").checked){
+   if(keys.Space)player.position.y+=currentSpeed*dt;
+   if(keys.ShiftLeft)player.position.y-=currentSpeed*dt;
+  }else{
+   if(keys.Space&&player.position.y<25.7){
+    verticalVelocity=7;
+   }
+   verticalVelocity-=18*dt;
+   player.position.y+=verticalVelocity*dt;
+   const floor=onPlatform?25.5:0.15;
+   if(player.position.y<floor){player.position.y=floor;verticalVelocity=0;}
+  }
+ }
+ if(player){
+  player.position.x=Math.max(-47,Math.min(47,player.position.x));
+  player.position.z=Math.max(-47,Math.min(47,player.position.z));
+ }
+}
+
+function cameraUpdate(dt){
+ if(!player)return;
+ const target=player.position.clone();
+ const distance=8;
+ const horizontal=Math.cos(pitch)*distance;
+ const offset=new THREE.Vector3(
+  Math.sin(yaw)*horizontal,
+  3+Math.sin(pitch)*distance,
+  Math.cos(yaw)*horizontal
+ );
+ camera.position.lerp(target.clone().add(offset),Math.min(1,dt*8));
+ camera.lookAt(target.x,target.y+1.6,target.z);
+}
+
+function interact(){
+ if(!player)return;
+ if(driving){
+  driving=false;
+  player.position.x+=2;
+  say("Exited car.");
+  updateUI();return;
+ }
+ let nearest=null,best=4;
+ for(const c of cars){
+  const d=c.position.distanceTo(player.position);
+  if(d<best){best=d;nearest=c;}
+ }
+ if(nearest){
+  car=nearest;driving=true;
+  player.position.copy(car.position);
+  say("You're driving! Use the joystick or WASD.");
+  updateUI();return;
+ }
+ if(player.position.y>15){
+  player.position.set(0,1,0);
+  onPlatform=false;
+  say("Welcome to the island!");
+ }else{
+  player.position.set(0,25.5,8);
+  onPlatform=true;
+  say("Welcome back to the floating lobby!");
+ }
+}
+
+function collect(){
+ if(!player)return;
+ let got=0;
+ for(const c of collectibles){
+  if(c.visible&&c.position.distanceTo(player.position)<3){
+   c.visible=false;got++;coins+=10;
+  }
+ }
+ if(got){save();say("Collected "+got+" coins! +"+got*10);}
+ else say("Move closer to a golden coin.");
+}
+
+function animate(){
+ requestAnimationFrame(animate);
+ if(!renderer||!scene)return;
+ const dt=Math.min(clock.getDelta(),.05);
+ if($("menu").style.display==="none"){
+  movement(dt);
+  cameraUpdate(dt);
+  for(const c of collectibles)c.rotation.y+=dt*2;
+  renderer.render(scene,camera);
+ }
+}
+function resize(){
+ if(!camera||!renderer)return;
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+}
+window.addEventListener("resize",resize);
+
+document.querySelectorAll(".tabs button").forEach(btn=>{
+ btn.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  $(btn.dataset.page).classList.add("active");
+ };
+});
+$("playBtn").onclick=start;
+$("leave").onclick=menu;
+$("jump").onclick=()=>{if(player&&!fly&&!driving&&player.position.y<26){verticalVelocity=7;}};
+$("interact").onclick=interact;
+$("exitCar").onclick=()=>{if(driving)interact();else say("Find a nearby car first.");};
+$("collect").onclick=collect;
+$("danceBtn").onclick=()=>say("Dance emote!");
+$("resetBtn").onclick=()=>{
+ if(confirm("Reset your local coins and cosmetics?")){
+  coins=0;saved={coins:0,owned:[]};owned.length=0;save();say("Local progress reset.");
+ }
+};
+$("speedSetting").oninput=e=>speed=Number(e.target.value);
+$("flyToggle").onchange=e=>{fly=e.target.checked;$("flyGame").checked=fly;};
+$("speedToggle").onchange=e=>{fast=e.target.checked;$("fastGame").checked=fast;};
+$("freeToggle").onchange=e=>{free=e.target.checked;say(free?"Free movement enabled":"Free movement disabled");};
+$("flyGame").onchange=e=>{fly=e.target.checked;$("flyToggle").checked=fly;};
+$("fastGame").onchange=e=>{fast=e.target.checked;$("speedToggle").checked=fast;};
+$("addCoins").onclick=()=>{coins+=500;save();say("Added 500 test coins.");};
+$("spawnCar").onclick=()=>{
+ if(scene){const c=makeCar(player?player.position.x+4:0,player?player.position.y-25:0,player?player.position.z:8);say("Car spawned.");}
+};
+$("adminMenu").onclick=()=>{
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.querySelector('[data-page="admin"]').classList.add("active");
+ $("admin").style.display="none";
+ $("menu").style.display="flex";
+ $("admin").classList.remove("active");
+ $("admin").style.display="none";
+};
+document.querySelectorAll("[data-buy]").forEach(btn=>{
+ btn.onclick=()=>{
+  const type=btn.dataset.buy;
+  const prices={skin:10000,pickaxe:5000,emote:2000,icon:4000};
+  if(owned.includes(type)){say("You already own this item.");return;}
+  if(coins<prices[type]){say("Not enough coins!");return;}
+  coins-=prices[type];owned.push(type);save();say("Purchase successful!");
+ };
+});
+
+// Keyboard
+window.addEventListener("keydown",e=>{
+ keys[e.code]=true;
+ if(e.code==="KeyE")interact();
+ if(e.code==="KeyC")interact();
+ if(e.code==="KeyF")collect();
+ if(e.code==="KeyP"){$("admin").style.display=$("admin").style.display==="block"?"none":"block";}
+});
+window.addEventListener("keyup",e=>keys[e.code]=false);
+
+// Camera drag
+let dragging=false,lastX=0,lastY=0;
+$("game").addEventListener("pointerdown",e=>{
+ if(e.target!==renderer?.domElement)return;
+ dragging=true;lastX=e.clientX;lastY=e.clientY;
+});
+window.addEventListener("pointerup",()=>dragging=false);
+window.addEventListener("pointermove",e=>{
+ if(!dragging)return;
+ const sensitivity=(Number($("sensitivity").value)||5)*.0015;
+ yaw-=(e.clientX-lastX)*sensitivity;
+ pitch=Math.max(-.35,Math.min(.8,pitch+(e.clientY-lastY)*sensitivity));
+ lastX=e.clientX;lastY=e.clientY;
+});
+
+// Mobile joystick
+const stick=$("stick"),knob=$("knob");
+stick.addEventListener("pointerdown",e=>{stick.setPointerCapture(e.pointerId);moveStick(e);});
+stick.addEventListener("pointermove",e=>{if(e.buttons)moveStick(e);});
+stick.addEventListener("pointerup",resetStick);
+stick.addEventListener("pointercancel",resetStick);
+function moveStick(e){
+ const r=stick.getBoundingClientRect();
+ const cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=39,len=Math.hypot(dx,dy);
+ if(len>max){dx=dx/len*max;dy=dy/len*max;}
+ knob.style.left=(36+dx)+"px";
+ knob.style.top=(36+dy)+"px";
+ stickX=dx/max;stickZ=dy/max;
+}
+function resetStick(){
+ knob.style.left="36px";knob.style.top="36px";
+ stickX=0;stickZ=0;
+}
+
+// Initial world and render loop
+makeWorld();
+player=makeCharacter();
+scene.add(player);
+player.position.set(0,25.5,8);
+camera.position.set(0,30,18);
+camera.lookAt(0,26,8);
+animate();
+updateUI();
+</script>
+</body>
+</html>
